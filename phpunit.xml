@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Kunci khusus testing (bukan untuk produksi) -->
+        <env name="APP_KEY" value="base64:lBcMdrAwubKhNxcm+PfqM2eJN60LL+B302PAKSit+lk="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

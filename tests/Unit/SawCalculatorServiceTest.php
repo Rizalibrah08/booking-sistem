@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 class SawCalculatorServiceTest extends TestCase
 {
     /**
-     * @test WT-01: Uji logika jika selisih >= 7 hari
+     * WT-01: Uji logika jika selisih >= 7 hari
      */
     public function test_calculate_lead_time_score_returns_3_for_7_days_or_more()
     {
@@ -23,7 +23,7 @@ class SawCalculatorServiceTest extends TestCase
     }
 
     /**
-     * @test WT-02: Uji logika jika selisih 3 - 6 hari
+     * WT-02: Uji logika jika selisih 3 - 6 hari
      */
     public function test_calculate_lead_time_score_returns_2_for_3_to_6_days()
     {
@@ -37,7 +37,7 @@ class SawCalculatorServiceTest extends TestCase
     }
 
     /**
-     * @test WT-03: Uji logika jika selisih kurang dari 3 hari
+     * WT-03: Uji logika jika selisih kurang dari 3 hari
      */
     public function test_calculate_lead_time_score_returns_1_for_less_than_3_days()
     {
@@ -51,7 +51,7 @@ class SawCalculatorServiceTest extends TestCase
     }
 
     /**
-     * @test: Pastikan metode mengambil weights yang sudah ditentukan.
+     * Pastikan metode mengambil weights yang sudah ditentukan.
      */
     public function test_get_weights_returns_correct_array_structure()
     {

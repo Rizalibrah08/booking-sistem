@@ -23,6 +23,14 @@
                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</label>
                     <input type="date" name="tgl_pakai" value="{{ request('tgl_pakai') }}" class="form-input !py-1.5 text-xs mt-1">
                 </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Dari</label>
+                    <input type="date" name="dari" value="{{ request('dari') }}" class="form-input !py-1.5 text-xs mt-1">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sampai</label>
+                    <input type="date" name="sampai" value="{{ request('sampai') }}" class="form-input !py-1.5 text-xs mt-1">
+                </div>
                 <div class="min-w-[140px]">
                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Aset</label>
                     <select name="asset_id" class="form-select !py-1.5 text-xs mt-1">
@@ -34,6 +42,10 @@
                 </div>
                 <button type="submit" class="btn-primary !py-1.5 text-xs">Filter</button>
                 <a href="{{ route('admin.peminjamans.index') }}" class="btn-secondary !py-1.5 text-xs">Reset</a>
+                <a href="{{ route('admin.peminjamans.export', request()->only(['status', 'tgl_pakai', 'dari', 'sampai', 'asset_id'])) }}" class="btn-secondary !py-1.5 text-xs" title="Unduh laporan sesuai filter (CSV, bisa dibuka di Excel)">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                    Ekspor CSV
+                </a>
             </form>
         </div>
     </div>

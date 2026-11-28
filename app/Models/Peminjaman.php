@@ -3,13 +3,33 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int $asset_id
+ * @property \Illuminate\Support\Carbon $tgl_pakai
+ * @property string $jam_mulai
+ * @property string $jam_selesai
+ * @property string $tujuan
+ * @property bool $is_student_borrower
+ * @property string|null $nama_siswa
+ * @property int|null $guarantor_id
+ * @property int $urgensi_score
+ * @property int $lead_time_score
+ * @property float|null $saw_final_score
+ * @property string $status
+ * @property string|null $cancel_reason
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read User $user
+ * @property-read Asset $asset
+ * @property-read User|null $guarantor
+ */
 class Peminjaman extends Model
 {
-    use HasFactory;
 
     /**
      * Nama tabel secara eksplisit.
@@ -85,25 +105,28 @@ class Peminjaman extends Model
     /**
      * The user who created this booking request.
      */
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id')->withTrashed();
     }
 
     /**
      * The asset being requested.
      */
+    /** @return BelongsTo<Asset, $this> */
     public function asset(): BelongsTo
     {
-        return $this->belongsTo(Asset::class, 'asset_id');
+        return $this->belongsTo(Asset::class, 'asset_id')->withTrashed();
     }
 
     /**
      * The guarantor teacher (only for student borrowers).
      */
+    /** @return BelongsTo<User, $this> */
     public function guarantor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'guarantor_id');
+        return $this->belongsTo(User::class, 'guarantor_id')->withTrashed();
     }
 
     // ── Scopes ──────────────────────────────────────────────────────
@@ -117,6 +140,10 @@ class Peminjaman extends Model
      * Overlap condition: existing.jam_mulai < new.jam_selesai
      *               AND  existing.jam_selesai > new.jam_mulai
      */
+    /**
+     * @param Builder<Peminjaman> $query
+     * @return Builder<Peminjaman>
+     */
     public function scopeConflictsWith(
         Builder $query,
         int $assetId,
@@ -125,7 +152,7 @@ class Peminjaman extends Model
         string $jamSelesai
     ): Builder {
         return $query->where('asset_id', $assetId)
-                     ->where('tgl_pakai', $tglPakai)
+                     ->whereDate('tgl_pakai', $tglPakai)
                      ->where('jam_mulai', '<', $jamSelesai)
                      ->where('jam_selesai', '>', $jamMulai)
                      ->whereNotIn('status', [self::STATUS_REJECTED, self::STATUS_CANCELED]);
@@ -133,6 +160,10 @@ class Peminjaman extends Model
 
     /**
      * Scope: only active/relevant bookings (pending or approved).
+     */
+    /**
+     * @param Builder<Peminjaman> $query
+     * @return Builder<Peminjaman>
      */
     public function scopeActive(Builder $query): Builder
     {
@@ -161,6 +192,36 @@ class Peminjaman extends Model
     public function getUrgensiLabel(): string
     {
         return self::URGENSI_LABELS[$this->urgensi_score] ?? 'Tidak Diketahui';
+    }
+
+    /**
+     * Kode tiket untuk tampilan, mis. #TKT-0007.
+     */
+    public function ticketCode(): string
+    {
+        return '#TKT-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Label status berbahasa Indonesia.
+     */
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING  => 'menunggu',
+            self::STATUS_APPROVED => 'disetujui',
+            self::STATUS_REJECTED => 'ditolak',
+            self::STATUS_CANCELED => 'dibatalkan',
+            default               => $this->status,
+        };
+    }
+
+    /**
+     * Hanya tiket pending/approved yang masih bisa dibatalkan.
+     */
+    public function isCancelable(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_APPROVED], true);
     }
 
     /**

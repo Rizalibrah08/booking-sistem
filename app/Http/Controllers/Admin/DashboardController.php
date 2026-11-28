@@ -21,7 +21,7 @@ class DashboardController extends Controller
             'total_assets'         => Asset::count(),
             'assets_tersedia'      => Asset::where('status', 'tersedia')->count(),
             'total_peminjaman'     => Peminjaman::count(),
-            'peminjaman_hari_ini'  => Peminjaman::where('tgl_pakai', $today)->count(),
+            'peminjaman_hari_ini'  => Peminjaman::whereDate('tgl_pakai', $today)->count(),
             'pending'              => Peminjaman::where('status', 'pending')->count(),
             'approved'             => Peminjaman::where('status', 'approved')->count(),
             'rejected'             => Peminjaman::where('status', 'rejected')->count(),
@@ -37,7 +37,7 @@ class DashboardController extends Controller
 
         // Peminjaman hari ini
         $todayPeminjamans = Peminjaman::with(['user', 'asset'])
-            ->where('tgl_pakai', $today)
+            ->whereDate('tgl_pakai', $today)
             ->orderBy('jam_mulai')
             ->get();
 

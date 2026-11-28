@@ -128,7 +128,7 @@
     @endif
 
     {{-- Force Cancel --}}
-    @if($peminjaman->status === 'approved')
+    @if($peminjaman->isCancelable())
     <div class="card border-rose-200 animate-fade-in-up" style="animation-delay:300ms">
         <div class="card-header bg-rose-50">
             <h3 class="text-sm font-bold text-rose-800">🚫 Force Cancel</h3>

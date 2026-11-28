@@ -7,16 +7,18 @@ use App\Http\Requests\StorePeminjamanRequest;
 use App\Models\Asset;
 use App\Models\Peminjaman;
 use App\Models\User;
-use App\Services\SawCalculatorService;
+use App\Services\BookingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PeminjamanController extends Controller
 {
     public function __construct(
-        protected SawCalculatorService $sawService
+        protected BookingService $bookings
     ) {}
 
     /**
@@ -24,27 +26,103 @@ class PeminjamanController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Peminjaman::with(['user', 'asset', 'guarantor']);
+        $peminjamans = $this->filteredQuery($request)
+            ->with(['user', 'asset', 'guarantor'])
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
-        // Filter by status
+        $assets = Asset::withTrashed()->orderBy('nama_aset')->get();
+
+        return view('admin.peminjamans.index', compact('peminjamans', 'assets'));
+    }
+
+    /**
+     * Ekspor laporan peminjaman (CSV, dapat dibuka di Excel) sesuai filter aktif.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $request->validate([
+            'dari'   => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+        ]);
+
+        $query = $this->filteredQuery($request)
+            ->with(['user', 'asset', 'guarantor'])
+            ->orderBy('tgl_pakai')
+            ->orderBy('jam_mulai');
+
+        $filename = 'laporan-peminjaman-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
+
+            fputcsv($out, [
+                'Tiket', 'Tanggal Pakai', 'Jam Mulai', 'Jam Selesai', 'Aset', 'Kategori',
+                'Peminjam', 'Peran', 'Siswa', 'Guru Penanggung Jawab', 'Tujuan', 'Urgensi',
+                'Lead Time', 'Skor SAW', 'Status', 'Alasan', 'Diajukan',
+            ], ';');
+
+            $query->chunk(500, function (\Illuminate\Support\Collection $rows) use ($out) {
+                /** @var \Illuminate\Support\Collection<int, Peminjaman> $rows */
+                foreach ($rows as $p) {
+                    fputcsv($out, [
+                        $p->ticketCode(),
+                        $p->tgl_pakai->format('Y-m-d'),
+                        substr($p->jam_mulai, 0, 5),
+                        substr($p->jam_selesai, 0, 5),
+                        $p->asset->nama_aset,
+                        $p->asset->kategori,
+                        $p->user->name,
+                        $p->user->role,
+                        $p->is_student_borrower ? $p->nama_siswa : '',
+                        $p->guarantor?->name,
+                        $p->tujuan,
+                        $p->getUrgensiLabel(),
+                        $p->lead_time_score,
+                        $p->saw_final_score !== null ? number_format($p->saw_final_score, 4, ',', '') : '',
+                        $p->status,
+                        $p->cancel_reason,
+                        $p->created_at?->format('Y-m-d H:i'),
+                    ], ';');
+                }
+            });
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Filter bersama untuk daftar & ekspor.
+     *
+     * @return Builder<Peminjaman>
+     */
+    protected function filteredQuery(Request $request): Builder
+    {
+        $query = Peminjaman::query();
+
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
-        // Filter by tanggal
         if ($request->filled('tgl_pakai')) {
-            $query->where('tgl_pakai', $request->input('tgl_pakai'));
+            $query->whereDate('tgl_pakai', $request->input('tgl_pakai'));
         }
 
-        // Filter by asset
+        if ($request->filled('dari')) {
+            $query->whereDate('tgl_pakai', '>=', $request->input('dari'));
+        }
+
+        if ($request->filled('sampai')) {
+            $query->whereDate('tgl_pakai', '<=', $request->input('sampai'));
+        }
+
         if ($request->filled('asset_id')) {
             $query->where('asset_id', $request->input('asset_id'));
         }
 
-        $peminjamans = $query->latest()->paginate(15)->withQueryString();
-        $assets = Asset::orderBy('nama_aset')->get();
-
-        return view('admin.peminjamans.index', compact('peminjamans', 'assets'));
+        return $query;
     }
 
     /**
@@ -52,108 +130,26 @@ class PeminjamanController extends Controller
      */
     public function create(): View
     {
-        $assets = Asset::where('status', 'tersedia')->orderBy('nama_aset')->get();
+        $assets = Asset::where('status', Asset::STATUS_TERSEDIA)->orderBy('nama_aset')->get();
         $gurus  = User::where('role', User::ROLE_GURU)->orderBy('name')->get();
 
         return view('admin.peminjamans.create', compact('assets', 'gurus'));
     }
 
     /**
-     * Simpan peminjaman baru + trigger SAW jika ada konflik.
+     * Simpan peminjaman baru, lalu putuskan lewat Hak Veto / SAW.
      */
     public function store(StorePeminjamanRequest $request): RedirectResponse
     {
         $data = $request->validated();
-
-        // Set user_id ke user yang sedang login
-        $data['user_id'] = Auth::id();
-
-        // Hitung lead time score
-        $data['lead_time_score'] = SawCalculatorService::calculateLeadTimeScore($data['tgl_pakai']);
-
-        // Handle boolean
         $data['is_student_borrower'] = $request->boolean('is_student_borrower');
 
-        // Jika bukan peminjaman siswa, hapus field siswa
-        if (! $data['is_student_borrower']) {
-            $data['nama_siswa']    = null;
-            $data['guarantor_id']  = null;
-        }
-
-        // ── Hak Veto: Jika user adalah Kepsek atau Admin ───────────
-        $user = Auth::user();
-        if (($user->isKepsek() || $user->isAdmin()) && ! $data['is_student_borrower']) {
-            $data['status'] = Peminjaman::STATUS_APPROVED;
-
-            $peminjaman = Peminjaman::create($data);
-
-            // Force cancel semua konflik yang ada
-            $conflicts = Peminjaman::conflictsWith(
-                $data['asset_id'],
-                $data['tgl_pakai'],
-                $data['jam_mulai'],
-                $data['jam_selesai']
-            )
-            ->where('id', '!=', $peminjaman->id)
-            ->get();
-
-            foreach ($conflicts as $conflict) {
-                $conflict->update([
-                    'status'        => 'rejected',
-                    'cancel_reason' => 'Otomatis ditolak: Hak Veto Admin / Kepala Sekolah.',
-                ]);
-            }
-
-            return redirect()
-                ->route('admin.peminjamans.show', $peminjaman)
-                ->with('success', 'Peminjaman langsung disetujui (Hak Veto Admin/Kepsek).');
-        }
-
-        // ── Simpan peminjaman sebagai pending ────────────────────────
-        $peminjaman = Peminjaman::create($data);
-
-        // ── Cek konflik dan jalankan SAW jika perlu ──────────────────
-        $conflictCount = Peminjaman::conflictsWith(
-            $data['asset_id'],
-            $data['tgl_pakai'],
-            $data['jam_mulai'],
-            $data['jam_selesai']
-        )->count();
-
-        if ($conflictCount > 1) {
-            // Ada konflik — jalankan SAW
-            $this->sawService->resolveConflicts(
-                $data['asset_id'],
-                $data['tgl_pakai'],
-                $data['jam_mulai'],
-                $data['jam_selesai']
-            );
-
-            // Refresh data
-            $peminjaman->refresh();
-
-            if ($peminjaman->status === 'rejected') {
-                if (str_contains($peminjaman->cancel_reason, 'Hak Veto')) {
-                    return redirect()
-                        ->route('admin.peminjamans.show', $peminjaman)
-                        ->with('error', 'Peminjaman untuk siswa otomatis ditolak karena jadwal bentrok dengan agenda Kepala Sekolah/Admin (Hak Veto).');
-                }
-                return redirect()
-                    ->route('admin.peminjamans.show', $peminjaman)
-                    ->with('error', "Terdeteksi {$conflictCount} konflik jadwal. Peminjaman siswa ditolak karena kalah prioritas (SAW). Skor: {$peminjaman->saw_final_score}");
-            }
-
-            return redirect()
-                ->route('admin.peminjamans.show', $peminjaman)
-                ->with('info', "Terdeteksi {$conflictCount} konflik jadwal. Peminjaman siswa disetujui karena menang prioritas (SAW). Skor: {$peminjaman->saw_final_score}");
-        }
-
-        // Tidak ada konflik — auto approve
-        $peminjaman->update(['status' => Peminjaman::STATUS_APPROVED]);
+        $result = $this->bookings->submit($data, Auth::user());
+        [$type, $message] = BookingService::flashFor($result);
 
         return redirect()
-            ->route('admin.peminjamans.show', $peminjaman)
-            ->with('success', 'Peminjaman berhasil diajukan dan disetujui (tidak ada konflik).');
+            ->route('admin.peminjamans.show', $result['peminjaman'])
+            ->with($type, $message);
     }
 
     /**
@@ -178,7 +174,7 @@ class PeminjamanController extends Controller
     }
 
     /**
-     * Force cancel peminjaman yang sudah approved.
+     * Force cancel peminjaman (hanya pending/approved).
      */
     public function cancel(Request $request, Peminjaman $peminjaman): RedirectResponse
     {
@@ -188,10 +184,9 @@ class PeminjamanController extends Controller
             'cancel_reason.required' => 'Alasan pembatalan wajib diisi.',
         ]);
 
-        $peminjaman->update([
-            'status'        => Peminjaman::STATUS_CANCELED,
-            'cancel_reason' => $request->input('cancel_reason'),
-        ]);
+        if (! $this->bookings->cancel($peminjaman, Auth::user(), $request->input('cancel_reason'))) {
+            return back()->with('error', 'Status peminjaman saat ini tidak dapat dibatalkan.');
+        }
 
         return redirect()
             ->route('admin.peminjamans.index')

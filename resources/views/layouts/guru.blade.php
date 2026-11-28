@@ -36,6 +36,9 @@
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                     Ajukan Peminjaman
                 </a>
+
+                <p class="sidebar-section">Akun</p>
+                @include('partials.account-links')
             </nav>
 
             <div class="px-4 py-3 border-t border-slate-200">
@@ -57,7 +60,7 @@
             </div>
         </aside>
 
-        <div class="flex-1 lg:ml-60 flex flex-col min-h-screen">
+        <div class="flex-1 min-w-0 lg:ml-60 flex flex-col min-h-screen">
             <header class="bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-4 lg:px-6 py-3 flex items-center justify-between sticky top-0 z-20">
                 <div class="flex items-center gap-3">
                     <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">

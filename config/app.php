@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------
@@ -96,6 +96,11 @@ return [
     */
 
     'cipher' => 'AES-256-CBC',
+
+    /*
+    | Password awal akun yang dibuat UserSeeder. Wajib diisi di production.
+    */
+    'seed_user_password' => env('SEED_USER_PASSWORD'),
 
     'key' => env('APP_KEY'),
 

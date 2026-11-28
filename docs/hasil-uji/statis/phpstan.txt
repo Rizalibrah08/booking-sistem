@@ -1,0 +1,4 @@
+Note: Using configuration file C:\Users\Administrator\orca\booking-sistem\phpstan.neon.
+
+ [OK] No errors                                                                                                        
+

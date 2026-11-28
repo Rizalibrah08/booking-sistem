@@ -1,0 +1,8 @@
+# Kasus uji SAW data-driven. Kolom: nama;matriks (id:C1,C2,C3|...);bobot C1,C2,C3 (kosong=default);pemenang;skor_pemenang;skor_kalah_terendah
+README Budi vs Dewi;1:3,4,3|2:2,2,1;;1;1.0000;0.5250
+Pengaju awal menang (jabatan & urgensi sama);1:3,3,1|2:3,3,3;;2;1.0000;0.8333
+Jabatan tinggi kalah urgensi;1:4,1,2|2:2,4,2;;2;0.8000;0.7375
+Skor seri: urutan pertama menang;7:3,2,2|3:3,2,2;;7;1.0000;1.0000
+Tiga alternatif;1:3,4,1|2:2,3,3|3:3,2,2;;1;0.8333;0.7417
+Bobot khusus: hanya lead time;1:3,4,1|2:2,1,3;0,0,1;2;1.0000;0.3333
+Bobot khusus: hanya jabatan;1:3,1,1|2:2,4,3;1,0,0;1;1.0000;0.6667

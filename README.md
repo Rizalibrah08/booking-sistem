@@ -65,12 +65,17 @@ Ketika dua atau lebih pengguna meminjam fasilitas yang sama pada waktu yang bert
 | Fitur | Deskripsi |
 |-------|-----------|
 | **Algoritma SAW** | Menentukan prioritas peminjaman secara objektif menggunakan 3 kriteria terbobot |
-| **Hak Veto Kepsek & Admin** | Kepsek/Admin otomatis disetujui & membatalkan konflik yang ada |
+| **Hak Veto Kepsek & Admin** | Kepsek/Admin otomatis disetujui & menolak tiket lain yang beririsan |
 | **Peminjaman Siswa** | Admin dapat mengajukan atas nama siswa dengan Guru Penanggung Jawab |
 | **Multi-Role** | 4 role: Admin, Kepsek, Guru, Staf — masing-masing dengan dashboard terpisah |
 | **Deteksi Konflik** | Otomatis mendeteksi jadwal bertumpuk dan menjalankan SAW |
 | **Ticket System** | Setiap peminjaman diberi ID tiket (#TKT-0001) untuk tracking mudah |
-| **Pembatalan Tiket** | Admin dapat membatalkan peminjaman (Force Cancel), Guru/Staf dapat membatalkan peminjamannya sendiri |
+| **Pembatalan Tiket** | Admin dapat membatalkan peminjaman (Force Cancel), Guru/Staf dapat membatalkan peminjamannya sendiri (hanya tiket pending/approved) |
+| **Notifikasi** | Pemilik tiket diberi tahu (in-app + email) bila tiketnya tergeser SAW/Hak Veto atau dibatalkan Admin |
+| **Manajemen Pengguna** | Admin menambah, mengubah, dan menonaktifkan akun (soft delete, riwayat tetap tersimpan) |
+| **Pengaturan Bobot SAW** | Admin mengatur bobot C1–C3 tanpa mengubah kode (total wajib 1,00) |
+| **Laporan CSV** | Ekspor tiket per rentang tanggal/status/aset, bisa dibuka di Excel |
+| **Ganti Password** | Semua pengguna dapat mengganti password sendiri |
 
 ---
 
@@ -78,8 +83,8 @@ Ketika dua atau lebih pengguna meminjam fasilitas yang sama pada waktu yang bert
 
 | Role | Dashboard | Akses | Jabatan Score (C1) |
 |------|-----------|-------|--------------------|
-| **Admin** | `/admin/dashboard` | Full CRUD aset + semua peminjaman + input siswa + **Hak Veto** | 0 (tidak ikut SAW) |
-| **Kepsek** | `/admin/dashboard` | Sama seperti admin + **Hak Veto** otomatis | 4 |
+| **Admin** | `/admin/dashboard` | Full CRUD aset + semua peminjaman + input siswa + **Hak Veto** + kelola pengguna & bobot SAW | 0 (tidak ikut SAW) |
+| **Kepsek** | `/admin/dashboard` | Aset, semua peminjaman, laporan + **Hak Veto** otomatis (tanpa kelola pengguna & bobot SAW) | 4 |
 | **Guru** | `/dashboard` | Ajukan peminjaman + lihat riwayat sendiri | 3 |
 | **Staf** | `/dashboard` | Ajukan peminjaman + lihat riwayat sendiri | 2 |
 
@@ -93,7 +98,7 @@ Ketika dua atau lebih pengguna meminjam fasilitas yang sama pada waktu yang bert
 |------|----------|------|-------|-------|
 | **C1** | Jabatan / Role | Benefit | 0.40 | Kepsek=4, Guru=3, Staf=2 |
 | **C2** | Urgensi Kegiatan | Benefit | 0.35 | Ujian=4, KBM=3, Rapat=2, Ekskul=1 |
-| **C3** | Lead Time (Waktu Pengajuan) | Cost | 0.25 | H-7+=3, H-3~H-6=2, <H-3=1 |
+| **C3** | Lead Time (Waktu Pengajuan) | Benefit | 0.25 | H-7+=3, H-3~H-6=2, <H-3=1 (makin awal makin tinggi) |
 
 ### Langkah Perhitungan
 
@@ -111,7 +116,9 @@ Ketika dua atau lebih pengguna meminjam fasilitas yang sama pada waktu yang bert
    V_i = Σ (w_j × r_ij)
    V_i = (0.40 × r_C1) + (0.35 × r_C2) + (0.25 × r_C3)
 
-4. Ranking: Skor tertinggi = APPROVED, sisanya = REJECTED
+4. Ranking: skor tertinggi menang (seri → pengajuan paling awal)
+   - Tiket baru menang  → tiket baru APPROVED, semua tiket yang beririsan dengannya REJECTED
+   - Tiket baru kalah   → hanya tiket baru yang REJECTED; tiket lama tidak berubah
 ```
 
 ### Contoh Perhitungan
@@ -125,12 +132,12 @@ Ketika dua atau lebih pengguna meminjam fasilitas yang sama pada waktu yang bert
 
 | Peminjam | r_C1 | r_C2 | r_C3 |
 |----------|:---:|:---:|:---:|
-| Guru Budi | 3/3 = 1.00 | 4/4 = 1.00 | 1/3 = 0.33 |
-| Staf Dewi | 2/3 = 0.67 | 2/4 = 0.50 | 1/1 = 1.00 |
+| Guru Budi | 3/3 = 1.00 | 4/4 = 1.00 | 3/3 = 1.00 |
+| Staf Dewi | 2/3 = 0.67 | 2/4 = 0.50 | 1/3 = 0.33 |
 
 **Skor Akhir:**
-- V(Budi) = (0.40×1.00) + (0.35×1.00) + (0.25×0.33) = **0.8325** ✅ Winner
-- V(Dewi) = (0.40×0.67) + (0.35×0.50) + (0.25×1.00) = **0.6930** ❌ Rejected
+- V(Budi) = (0.40×1.00) + (0.35×1.00) + (0.25×1.00) = **1.0000** ✅ Winner
+- V(Dewi) = (0.40×0.67) + (0.35×0.50) + (0.25×0.33) = **0.5250** ❌ Rejected
 
 ---
 
@@ -381,6 +388,25 @@ erDiagram
 
 ---
 
+## 📚 Dokumentasi
+
+| Dokumen | Isi |
+|---------|-----|
+| [docs/PRD.md](docs/PRD.md) | Product Requirements Document: masalah, tujuan, peran, user stories, alur, ruang lingkup, risiko |
+| [docs/SRS.md](docs/SRS.md) | Software Requirements Specification: arsitektur, kebutuhan fungsional & non-fungsional, model data, rute, temuan teknis |
+| [Dokumen_BlackBox_Testing.md](Dokumen_BlackBox_Testing.md) | Skenario pengujian black-box per modul & peran |
+| [Dokumen_WhiteBox_Testing.md](Dokumen_WhiteBox_Testing.md) | Pengujian white-box perhitungan lead time |
+| [docs/Laporan_Pengujian_MBS_Booking.docx](docs/Laporan_Pengujian_MBS_Booking.docx) | Laporan pengujian v2.0: hasil per lapis (PHPUnit, Newman, E2E 3 browser, JMeter, ZAP), coverage, 14 defect + RCA, metrik, Go/No-Go |
+| [docs/STRATEGI_PENGUJIAN.md](docs/STRATEGI_PENGUJIAN.md) | Strategi uji: piramida & kuadran agile, kelayakan otomatisasi, framework (POM, data-driven, CI), teknik desain uji |
+| [docs/pengujian/](docs/pengujian/) | Skenario BDD/Gherkin (`bdd/*.feature`) dan catatan exploratory testing (`EKSPLORASI.md`) |
+| [docs/hasil-uji/](docs/hasil-uji/) | Bukti eksekusi: coverage, PHPStan, audit dependensi, Newman, E2E, JMeter, OWASP ZAP (+ retest) |
+| [docs/KEAMANAN.md](docs/KEAMANAN.md) | Kontrol keamanan (COSO, lapisan pertahanan), hasil ZAP & audit dependensi, CAATT, kepatuhan UU PDP |
+| [docs/PEMELIHARAAN.md](docs/PEMELIHARAAN.md) | Klasifikasi pemeliharaan ISO/IEC 14764, analisis dampak, metrik, utang teknis, troubleshooting, template CR |
+| [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan per jenis pemeliharaan ([K]/[A]/[Pf]/[Pv]) |
+| [docs/artikel/KERANGKA_ARTIKEL_AIMRaD.md](docs/artikel/KERANGKA_ARTIKEL_AIMRaD.md) | Kerangka (bukan naskah jadi) artikel ilmiah AIMRaD berbasis data pengujian |
+
+---
+
 ## 📁 Struktur Proyek
 
 ```
@@ -389,15 +415,22 @@ mbs-booking/
 │   ├── Http/
 │   │   ├── Controllers/
 │   │   │   ├── AuthController.php            # Login / Logout
+│   │   │   ├── NotificationController.php    # Notifikasi in-app
+│   │   │   ├── ProfileController.php         # Ganti password
 │   │   │   ├── Admin/
 │   │   │   │   ├── DashboardController.php   # Dashboard admin + statistik
 │   │   │   │   ├── AssetController.php       # CRUD aset/fasilitas
-│   │   │   │   └── PeminjamanController.php  # Kelola semua peminjaman + SAW
+│   │   │   │   ├── PeminjamanController.php  # Kelola semua peminjaman + SAW
+│   │   │   │   ├── UserController.php        # Kelola pengguna + anonimisasi (UU PDP)
+│   │   │   │   ├── SawSettingController.php  # Bobot kriteria SAW
+│   │   │   │   └── ActivityLogController.php # Jejak audit
 │   │   │   └── Guru/
 │   │   │       ├── DashboardController.php   # Dashboard guru/staf
 │   │   │       └── PeminjamanController.php  # Ajukan & lihat peminjaman sendiri
 │   │   ├── Middleware/
-│   │   │   └── RoleMiddleware.php            # Otorisasi berdasarkan role
+│   │   │   ├── RoleMiddleware.php            # Otorisasi berdasarkan role
+│   │   │   ├── RejectNullBytes.php           # Tolak input null byte (HTTP 400)
+│   │   │   └── SecurityHeaders.php           # CSP, anti-clickjacking, nosniff (global)
 │   │   └── Requests/
 │   │       ├── Auth/LoginRequest.php         # Validasi login
 │   │       ├── StoreAssetRequest.php         # Validasi create aset
@@ -406,11 +439,14 @@ mbs-booking/
 │   ├── Models/
 │   │   ├── User.php                          # Model user + role constants + SAW helper
 │   │   ├── Asset.php                         # Model aset + status helper
-│   │   └── Peminjaman.php                    # Model peminjaman + conflict scope + SAW helper
+│   │   ├── Peminjaman.php                    # Model peminjaman + conflict scope + SAW helper
+│   │   ├── Setting.php                       # Pengaturan (bobot SAW)
+│   │   └── ActivityLog.php                   # Jejak audit
 │   └── Services/
-│       └── SawCalculatorService.php          # Mesin SAW (inti algoritma)
+│       ├── SawCalculatorService.php          # Mesin SAW (inti algoritma)
+│       └── BookingService.php                # Konflik, Hak Veto, notifikasi, audit
 ├── database/
-│   ├── migrations/                           # 5 migration files
+│   ├── migrations/                           # 9 migration files
 │   └── seeders/
 │       ├── UserSeeder.php                    # 7 akun demo (admin, kepsek, 3 guru, 2 staf)
 │       └── AssetSeeder.php                   # 8 aset demo (5 ruangan, 3 alat)
@@ -429,7 +465,15 @@ mbs-booking/
 │       └── guru/
 │           ├── dashboard.blade.php           # Dashboard guru (CTA banner)
 │           └── peminjamans/                  # index, create, show
-└── routes/web.php                            # 24 routes (guest, admin, guru)
+├── routes/web.php                            # 39 routes (guest, admin, guru)
+├── tests/
+│   ├── Unit/ · Feature/                      # PHPUnit (61 unit + 47 feature), data CSV di Unit/data/
+│   ├── e2e/                                  # Playwright Python: Page Object Model + data CSV
+│   ├── postman/                              # Koleksi Postman/Newman
+│   ├── performance/                          # Rencana JMeter
+│   └── security/                             # Rencana OWASP ZAP
+├── docs/                                     # PRD, SRS, strategi uji, keamanan, pemeliharaan, hasil uji
+└── .github/workflows/tests.yml               # CI: audit, PHPStan, PHPUnit+coverage, Newman, E2E
 ```
 
 ---
@@ -449,10 +493,19 @@ mbs-booking/
 | PUT | `/admin/assets/{id}` | Admin\AssetController@update | auth, role:admin,kepsek |
 | DELETE | `/admin/assets/{id}` | Admin\AssetController@destroy | auth, role:admin,kepsek |
 | GET | `/admin/peminjamans` | Admin\PeminjamanController@index | auth, role:admin,kepsek |
+| GET | `/admin/peminjamans/export` | Admin\PeminjamanController@export | auth, role:admin,kepsek |
 | GET | `/admin/peminjamans/create` | Admin\PeminjamanController@create | auth, role:admin,kepsek |
 | POST | `/admin/peminjamans` | Admin\PeminjamanController@store | auth, role:admin,kepsek |
 | GET | `/admin/peminjamans/{id}` | Admin\PeminjamanController@show | auth, role:admin,kepsek |
 | PUT | `/admin/peminjamans/{id}/cancel` | Admin\PeminjamanController@cancel | auth, role:admin,kepsek |
+| GET/POST/PUT/DELETE | `/admin/users...` | Admin\UserController (resource, tanpa show) | auth, role:admin |
+| GET/PUT/DELETE | `/admin/pengaturan/saw` | Admin\SawSettingController@edit/update/reset | auth, role:admin |
+| DELETE | `/admin/users/{user}/anonymize` | Admin\UserController@anonymize | auth, role:admin |
+| GET | `/admin/audit` | Admin\ActivityLogController@index | auth, role:admin |
+| GET/PUT | `/profil/password` | ProfileController@editPassword/updatePassword | auth |
+| GET | `/notifikasi` | NotificationController@index | auth |
+| GET | `/notifikasi/{id}` | NotificationController@read | auth |
+| POST | `/notifikasi/baca-semua` | NotificationController@readAll | auth |
 | GET | `/dashboard` | Guru\DashboardController@index | auth, role:guru,staf |
 | GET | `/peminjamans` | Guru\PeminjamanController@index | auth, role:guru,staf |
 | GET | `/peminjamans/create` | Guru\PeminjamanController@create | auth, role:guru,staf |
@@ -486,9 +539,10 @@ cp .env.example .env
 php artisan key:generate
 
 # 4. Buat database di phpMyAdmin, lalu edit .env:
-#    DB_DATABASE=booking_db
+#    DB_DATABASE=mbs_booking
 #    DB_USERNAME=root
 #    DB_PASSWORD=
+#    SEED_USER_PASSWORD=<password awal akun demo>   (wajib di production)
 
 # 5. Jalankan migrasi & seeder
 php artisan migrate --seed
@@ -502,15 +556,41 @@ php artisan serve
 
 ### Akun Demo
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@mbs.sch.id` | password |
-| Kepsek | `kepsek@mbs.sch.id` | password |
-| Guru | `rizal@mbs.sch.id` | password |
-| Guru | `siti@mbs.sch.id` | password |
-| Guru | `arief@mbs.sch.id` | password |
-| Staf | `dewi@mbs.sch.id` | password |
-| Staf | `rian@mbs.sch.id` | password |
+Password semua akun = nilai `SEED_USER_PASSWORD` di `.env`. Bila kosong (hanya di luar production), password-nya `password`. Segera ganti lewat menu **Ganti Password** setelah login.
+
+| Role | Email |
+|------|-------|
+| Admin | `admin@mbs.sch.id` |
+| Kepsek | `kepsek@mbs.sch.id` |
+| Guru | `rizal@mbs.sch.id` |
+| Guru | `siti@mbs.sch.id` |
+| Guru | `arief@mbs.sch.id` |
+| Staf | `dewi@mbs.sch.id` |
+| Staf | `rian@mbs.sch.id` |
+
+### Menjalankan Test
+
+```bash
+# Butuh ekstensi pdo_sqlite (XAMPP: aktifkan extension=pdo_sqlite di php.ini,
+# atau jalankan sekali pakai seperti di bawah)
+php -d extension=pdo_sqlite vendor/bin/phpunit          # 108 test
+
+# Analisis statis & audit dependensi (juga dijalankan CI)
+php -d memory_limit=1G vendor/bin/phpstan analyse        # Larastan level 6
+composer audit && npm audit
+```
+
+Uji API (Postman/Newman), kinerja (JMeter), dan keamanan (OWASP ZAP) dijelaskan di `tests/postman/README.md`, `tests/performance/README.md`, dan `tests/security/README.md`. Ringkasan strategi ada di [docs/STRATEGI_PENGUJIAN.md](docs/STRATEGI_PENGUJIAN.md).
+
+Black-box test di browser (Playwright, 45 butir uji). **Hanya pada basis data pengujian** — skrip mengubah data:
+
+```bash
+pip install playwright && python -m playwright install chromium
+php artisan migrate:fresh --seed && php artisan cache:clear
+php artisan serve --port=8123
+# terminal lain (atur BASE_URL bila port berbeda):
+python tests/e2e/blackbox.py   # hasil di tests/e2e/output/
+```
 
 ---
 

@@ -11,6 +11,9 @@ class StoreAssetRequest extends FormRequest
         return true; // Authorization handled by middleware
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [

@@ -1,0 +1,4 @@
+id,skenario,akun,password,harapan_url,harapan_pesan
+TC-01-01,Login Admin sukses,admin,password,/admin/dashboard,
+TC-01-02,Login Guru sukses,rizal,password,/dashboard,
+TC-01-04,Password salah,dewi,salah123,/login,Email atau password salah

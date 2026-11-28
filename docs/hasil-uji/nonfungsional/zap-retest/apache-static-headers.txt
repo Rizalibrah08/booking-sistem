@@ -1,0 +1,10 @@
+# Verifikasi header berkas statis via Apache 2.4.58 + public/.htaccess (2026-11-28 14:28)
+== GET /robots.txt
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+== GET /build/assets/app-Bwn9szyo.js
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+== GET /image/logo/Logo%20SMP%20Transparan.png
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff

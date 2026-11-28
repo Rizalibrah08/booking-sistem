@@ -5,13 +5,22 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string $role
+ * @property int $jabatan_score
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     // ── Role Constants ──────────────────────────────────────────────
     public const ROLE_ADMIN  = 'admin';
@@ -27,6 +36,13 @@ class User extends Authenticatable
         self::ROLE_KEPSEK => 4,
         self::ROLE_GURU   => 3,
         self::ROLE_STAF   => 2,
+    ];
+
+    public const ROLES = [
+        self::ROLE_ADMIN,
+        self::ROLE_KEPSEK,
+        self::ROLE_GURU,
+        self::ROLE_STAF,
     ];
 
     /**
@@ -71,6 +87,7 @@ class User extends Authenticatable
     /**
      * Booking requests submitted by this user.
      */
+    /** @return HasMany<Peminjaman, $this> */
     public function peminjamans(): HasMany
     {
         return $this->hasMany(Peminjaman::class, 'user_id');
@@ -79,6 +96,7 @@ class User extends Authenticatable
     /**
      * Booking requests where this user acts as a guarantor (guru penanggung jawab).
      */
+    /** @return HasMany<Peminjaman, $this> */
     public function guaranteedPeminjamans(): HasMany
     {
         return $this->hasMany(Peminjaman::class, 'guarantor_id');
@@ -100,6 +118,14 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Admin & Kepsek memakai panel /admin; Guru & Staf memakai portal /dashboard.
+     */
+    public function hasAdminPanel(): bool
+    {
+        return $this->isAdmin() || $this->isKepsek();
     }
 
     /**

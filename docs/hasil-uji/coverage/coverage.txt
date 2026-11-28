@@ -1,0 +1,66 @@
+
+
+Code Coverage Report:
+  2026-11-28 14:37:31
+
+ Summary:
+  Classes: 48.15% (13/27)
+  Methods: 79.66% (94/118)
+  Paths:   48.71% (151/310)
+  Branches:   88.71% (283/319)
+  Lines:   95.70% (757/791)
+
+App\Http\Controllers\Admin\ActivityLogController
+  Methods: 100.00% ( 1/ 1)   Paths: 100.00% (  1/  1)   Branches: 100.00% (  1/  1)   Lines: 100.00% ( 13/ 13)
+App\Http\Controllers\Admin\AssetController
+  Methods: 100.00% ( 6/ 6)   Paths: 100.00% (  7/  7)   Branches: 100.00% (  8/  8)   Lines: 100.00% ( 33/ 33)
+App\Http\Controllers\Admin\DashboardController
+  Methods: 100.00% ( 1/ 1)   Paths: 100.00% (  1/  1)   Branches: 100.00% (  1/  1)   Lines:  94.74% ( 36/ 38)
+App\Http\Controllers\Admin\PeminjamanController
+  Methods:  75.00% ( 6/ 8)   Paths:  22.50% (  9/ 40)   Branches:  80.00% ( 16/ 20)   Lines:  93.48% ( 86/ 92)
+App\Http\Controllers\Admin\SawSettingController
+  Methods: 100.00% ( 3/ 3)   Paths: 100.00% (  4/  4)   Branches: 100.00% (  5/  5)   Lines: 100.00% ( 25/ 25)
+App\Http\Controllers\Admin\UserController
+  Methods:  88.89% ( 8/ 9)   Paths:  61.90% ( 13/ 21)   Branches:  96.00% ( 24/ 25)   Lines: 100.00% ( 61/ 61)
+App\Http\Controllers\AuthController
+  Methods:  66.67% ( 2/ 3)   Paths:  66.67% (  4/  6)   Branches:  87.50% (  7/  8)   Lines: 100.00% ( 11/ 11)
+App\Http\Controllers\Guru\DashboardController
+  Methods: 100.00% ( 1/ 1)   Paths: 100.00% (  1/  1)   Branches: 100.00% (  1/  1)   Lines:  93.02% ( 40/ 43)
+App\Http\Controllers\Guru\PeminjamanController
+  Methods: 100.00% ( 7/ 7)   Paths:  88.89% (  8/  9)   Branches: 100.00% ( 11/ 11)   Lines: 100.00% ( 32/ 32)
+App\Http\Controllers\NotificationController
+  Methods: 100.00% ( 3/ 3)   Paths: 100.00% (  3/  3)   Branches: 100.00% (  3/  3)   Lines: 100.00% (  7/  7)
+App\Http\Controllers\ProfileController
+  Methods: 100.00% ( 2/ 2)   Paths: 100.00% (  2/  2)   Branches: 100.00% (  2/  2)   Lines: 100.00% ( 15/ 15)
+App\Http\Middleware\RejectNullBytes
+  Methods: 100.00% ( 1/ 1)   Paths: 100.00% (  1/  1)   Branches: 100.00% (  1/  1)   Lines: 100.00% (  8/  8)
+App\Http\Middleware\RoleMiddleware
+  Methods:   0.00% ( 0/ 1)   Paths:  16.67% (  1/  6)   Branches:  87.50% (  7/  8)   Lines: 100.00% (  4/  4)
+App\Http\Middleware\SecurityHeaders
+  Methods:   0.00% ( 0/ 1)   Paths:  25.00% (  1/  4)   Branches:  80.00% (  4/  5)   Lines:  90.91% ( 10/ 11)
+App\Http\Requests\Auth\LoginRequest
+  Methods:  80.00% ( 4/ 5)   Paths:  85.71% (  6/  7)   Branches:  88.89% (  8/  9)   Lines:  75.00% ( 15/ 20)
+App\Http\Requests\StoreAssetRequest
+  Methods: 100.00% ( 3/ 3)   Paths: 100.00% (  3/  3)   Branches: 100.00% (  3/  3)   Lines: 100.00% ( 13/ 13)
+App\Http\Requests\StorePeminjamanRequest
+  Methods:  57.14% ( 4/ 7)   Paths:  38.46% ( 10/ 26)   Branches:  88.00% ( 22/ 25)   Lines:  93.18% ( 41/ 44)
+App\Http\Requests\UpdateAssetRequest
+  Methods: 100.00% ( 3/ 3)   Paths: 100.00% (  3/  3)   Branches: 100.00% (  3/  3)   Lines: 100.00% ( 13/ 13)
+App\Models\ActivityLog
+  Methods:  66.67% ( 2/ 3)   Paths:  80.00% (  4/  5)   Branches:  77.78% (  7/  9)   Lines:  83.33% ( 10/ 12)
+App\Models\Asset
+  Methods: 100.00% ( 4/ 4)   Paths: 100.00% (  4/  4)   Branches: 100.00% (  4/  4)   Lines: 100.00% (  6/  6)
+App\Models\Peminjaman
+  Methods:  69.23% ( 9/13)   Paths:  71.43% ( 15/ 21)   Branches:  80.77% ( 21/ 26)   Lines:  93.55% ( 29/ 31)
+App\Models\Setting
+  Methods: 100.00% ( 2/ 2)   Paths: 100.00% (  3/  3)   Branches: 100.00% (  5/  5)   Lines: 100.00% (  3/  3)
+App\Models\User
+  Methods:  75.00% ( 6/ 8)   Paths:  80.00% (  8/ 10)   Branches:  83.33% ( 10/ 12)   Lines:  85.71% ( 12/ 14)
+App\Notifications\PeminjamanStatusChanged
+  Methods:  60.00% ( 3/ 5)   Paths:  55.56% (  5/  9)   Branches:  78.57% ( 11/ 14)   Lines:  96.00% ( 24/ 25)
+App\Providers\AppServiceProvider
+  Methods:  50.00% ( 1/ 2)   Paths:  66.67% (  2/  3)   Branches:  75.00% (  3/  4)   Lines:  94.44% ( 17/ 18)
+App\Services\BookingService
+  Methods:  60.00% ( 3/ 5)   Paths:  30.61% ( 15/ 49)   Branches:  91.11% ( 41/ 45)   Lines:  96.43% ( 81/ 84)
+App\Services\SawCalculatorService
+  Methods:  81.82% ( 9/11)   Paths:  27.87% ( 17/ 61)   Branches:  88.52% ( 54/ 61)   Lines:  97.39% (112/115)

@@ -1,0 +1,77 @@
+# Konfigurasi Apache (XAMPP) TERPISAH untuk uji beban MBS Booking.
+# Tidak menyentuh C:\xampp\apache\conf\httpd.conf. Placeholder:
+#   @@WORKDIR@@   folder kerja (log, pid, storage Laravel)  - slash maju, tanpa spasi
+#   @@PROJECT@@   root proyek Laravel                         - slash maju
+#   @@XAMPP@@     root XAMPP, mis. C:/xampp
+#   @@PORT@@      port web, mis. 8124
+#   @@DBPORT@@    port MariaDB uji, mis. 3307
+ServerRoot "@@XAMPP@@/apache"
+Listen 127.0.0.1:@@PORT@@
+ServerName 127.0.0.1:@@PORT@@
+PidFile "@@WORKDIR@@/logs/httpd.pid"
+ErrorLog "@@WORKDIR@@/logs/httpd-error.log"
+LogLevel warn
+
+LoadModule access_compat_module modules/mod_access_compat.so
+LoadModule alias_module modules/mod_alias.so
+LoadModule authz_core_module modules/mod_authz_core.so
+LoadModule authz_host_module modules/mod_authz_host.so
+LoadModule dir_module modules/mod_dir.so
+LoadModule env_module modules/mod_env.so
+LoadModule headers_module modules/mod_headers.so
+LoadModule log_config_module modules/mod_log_config.so
+LoadModule mime_module modules/mod_mime.so
+LoadModule negotiation_module modules/mod_negotiation.so
+LoadModule rewrite_module modules/mod_rewrite.so
+LoadModule setenvif_module modules/mod_setenvif.so
+
+LoadModule php_module "@@XAMPP@@/php/php8apache2_4.dll"
+PHPIniDir "@@XAMPP@@/php"
+<FilesMatch "\.php$">
+    SetHandler application/x-httpd-php
+</FilesMatch>
+
+# mpm_winnt: 1 proses anak, N thread (sama dengan default XAMPP)
+<IfModule mpm_winnt_module>
+    ThreadsPerChild        150
+    MaxConnectionsPerChild   0
+</IfModule>
+KeepAlive On
+MaxKeepAliveRequests 100
+KeepAliveTimeout 5
+Timeout 60
+
+TypesConfig conf/mime.types
+DirectoryIndex index.php index.html
+LogFormat "%h %l %u %t \"%r\" %>s %b %D" timed
+CustomLog "@@WORKDIR@@/logs/httpd-access.log" timed
+
+DocumentRoot "@@PROJECT@@/public"
+<Directory />
+    AllowOverride None
+    Require all denied
+</Directory>
+<Directory "@@PROJECT@@/public">
+    Options FollowSymLinks
+    AllowOverride All
+    Require all granted
+</Directory>
+
+# Variabel Laravel (dibaca lewat $_SERVER; tidak ada .env yang ditulis)
+SetEnv APP_ENV local
+SetEnv APP_DEBUG false
+SetEnv APP_KEY base64:lBcMdrAwubKhNxcm+PfqM2eJN60LL+B302PAKSit+lk=
+SetEnv APP_URL http://127.0.0.1:@@PORT@@
+SetEnv DB_CONNECTION mysql
+SetEnv DB_HOST 127.0.0.1
+SetEnv DB_PORT @@DBPORT@@
+SetEnv DB_DATABASE mbs_booking_perf
+SetEnv DB_USERNAME root
+SetEnv DB_PASSWORD ""
+SetEnv SESSION_DRIVER file
+SetEnv CACHE_STORE file
+SetEnv QUEUE_CONNECTION sync
+SetEnv MAIL_MAILER log
+SetEnv LOG_CHANNEL single
+# storage Laravel (session, view cache, log) diarahkan ke folder kerja
+SetEnv LARAVEL_STORAGE_PATH "@@WORKDIR@@/lstorage"

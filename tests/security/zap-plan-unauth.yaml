@@ -1,0 +1,51 @@
+# OWASP ZAP Automation Framework - NFR-SEC-01 (bagian A: tanpa login)
+# Variabel lingkungan: ZAP_TARGET (mis. http://127.0.0.1:8124), ZAP_REPORT_DIR (folder laporan)
+# HANYA untuk instance uji lokal milik sendiri. Jangan jalankan active scan ke server produksi/orang lain.
+env:
+  contexts:
+    - name: mbs-guest
+      urls:
+        - ${ZAP_TARGET}
+      includePaths:
+        - ${ZAP_TARGET}.*
+      excludePaths:
+        - ${ZAP_TARGET}/logout.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: mbs-guest
+      url: ${ZAP_TARGET}/login
+      maxDuration: 3
+      maxDepth: 5
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: mbs-guest
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+      threadPerHost: 4
+      delayInMs: 0
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-nfr-sec-01a-guest.html
+      reportTitle: "MBS Booking - ZAP scan tanpa login (NFR-SEC-01A)"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-nfr-sec-01a-guest.json

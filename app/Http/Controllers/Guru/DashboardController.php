@@ -22,12 +22,12 @@ class DashboardController extends Controller
             'pending'          => Peminjaman::where('user_id', $userId)->where('status', 'pending')->count(),
             'approved'         => Peminjaman::where('user_id', $userId)->where('status', 'approved')->count(),
             'rejected'         => Peminjaman::where('user_id', $userId)->where('status', 'rejected')->count(),
-            'hari_ini'         => Peminjaman::where('user_id', $userId)->where('tgl_pakai', $today)->count(),
+            'hari_ini'         => Peminjaman::where('user_id', $userId)->whereDate('tgl_pakai', $today)->count(),
         ];
 
         $upcomingPeminjamans = Peminjaman::with('asset')
             ->where('user_id', $userId)
-            ->where('tgl_pakai', '>=', $today)
+            ->whereDate('tgl_pakai', '>=', $today)
             ->where('status', 'approved')
             ->orderBy('tgl_pakai')
             ->orderBy('jam_mulai')

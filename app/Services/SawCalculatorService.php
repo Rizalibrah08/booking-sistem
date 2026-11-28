@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\Peminjaman;
-use App\Models\User;
+use App\Models\Setting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,15 +15,18 @@ use Illuminate\Support\Facades\Log;
  * scheduling conflicts for the MBS Facility Booking System.
  *
  * ┌─────────────────────────────────────────────────────────────────┐
- * │  SAW CRITERIA DEFINITION                                       │
- * ├────────┬──────────┬───────────────────────────────────────────  │
- * │ Code   │ Type     │ Description                                │
- * ├────────┼──────────┼───────────────────────────────────────────  │
- * │ C1     │ Benefit  │ Jabatan/Role Weight (Kepsek=4..Staf=2)     │
- * │ C2     │ Benefit  │ Urgensi (Ujian=4..Ekskul=1)                │
- * │ C3     │ Cost     │ Lead Time (H-7=3, H-3=2, Hari H=1)        │
- * └────────┴──────────┴───────────────────────────────────────────  │
- * └─────────────────────────────────────────────────────────────────┘
+ * │  SAW CRITERIA DEFINITION                                        │
+ * ├────────┬──────────┬─────────────────────────────────────────────┤
+ * │ Code   │ Type     │ Description                                 │
+ * ├────────┼──────────┼─────────────────────────────────────────────┤
+ * │ C1     │ Benefit  │ Jabatan/Role Weight (Kepsek=4..Staf=2)      │
+ * │ C2     │ Benefit  │ Urgensi (Ujian=4..Ekskul=1)                 │
+ * │ C3     │ Benefit  │ Lead Time score (H-7+=3, H-3..H-6=2, <H-3=1)│
+ * └────────┴──────────┴─────────────────────────────────────────────┘
+ *
+ * Catatan C3: lead_time_score sudah dikodekan "makin awal diajukan = makin
+ * besar", sehingga kriteria ini bertipe BENEFIT. (Sebelumnya bertipe cost,
+ * yang membuat pengaju paling awal justru mendapat nilai terendah.)
  *
  * SAW Steps:
  * 1. Build the decision matrix from conflicting requests.
@@ -31,18 +34,23 @@ use Illuminate\Support\Facades\Log;
  *    - Benefit: value / max(column)
  *    - Cost:    min(column) / value
  * 3. Calculate weighted score: Σ (normalized_value × weight)
- * 4. Rank alternatives by final score (highest wins).
+ * 4. Rank alternatives by final score (highest wins, ties → earliest request).
+ *
+ * Conflict scope: keputusan selalu dibuat untuk SATU tiket baru terhadap
+ * tiket-tiket aktif yang beririsan dengannya. Tiket lama yang tidak saling
+ * beririsan satu sama lain tidak pernah saling menolak.
  */
 class SawCalculatorService
 {
     /**
-     * Criterion weights (must sum to 1.0 for proper SAW).
-     * Adjust these to change priority balance.
+     * Default criterion weights (must sum to 1.0 for proper SAW).
+     * Admin dapat menimpanya lewat halaman Pengaturan SAW (tabel settings,
+     * key `saw_weights`); lihat currentWeights().
      */
     protected const WEIGHTS = [
         'C1' => 0.40, // Jabatan / Role
         'C2' => 0.35, // Urgensi
-        'C3' => 0.25, // Lead Time (Cost – lower is better, i.e. submitted earlier)
+        'C3' => 0.25, // Lead Time (Benefit – higher score = submitted earlier)
     ];
 
     /**
@@ -51,125 +59,140 @@ class SawCalculatorService
     protected const TYPES = [
         'C1' => 'benefit',
         'C2' => 'benefit',
-        'C3' => 'cost',
+        'C3' => 'benefit',
     ];
 
     /**
-     * Resolve scheduling conflicts for a given asset, date, and time range.
+     * Resolve the outcome of a newly submitted (pending) booking.
      *
-     * This is the main entry point. It:
-     * 1. Detects all conflicting peminjaman records.
-     * 2. Applies Hak Veto (Kepsek auto-approve).
-     * 3. Runs the SAW algorithm if multiple non-veto conflicts exist.
-     * 4. Approves the winner and rejects all others.
+     * Candidates = the new booking + every active booking whose time range
+     * overlaps the NEW booking. Every candidate therefore clashes with the
+     * new booking, but not necessarily with each other, so:
      *
-     * @param int    $assetId
-     * @param string $tglPakai   Format: Y-m-d
-     * @param string $jamMulai   Format: H:i or H:i:s
-     * @param string $jamSelesai Format: H:i or H:i:s
-     * @return void
+     * - No other candidate          → the new booking is approved.
+     * - New booking is a veto type  → it is approved, all candidates rejected.
+     * - A candidate holds a veto    → only the new booking is rejected.
+     * - Otherwise SAW ranks all candidates:
+     *     · new booking wins  → approved; every candidate (all clash with it) rejected.
+     *     · new booking loses → only the new booking is rejected; existing
+     *                           bookings keep their status.
      */
-    public function resolveConflicts(
-        int $assetId,
-        string $tglPakai,
-        string $jamMulai,
-        string $jamSelesai
-    ): void {
-        // Fetch all active (pending/approved) conflicting requests, eager load relations
-        $conflicts = Peminjaman::conflictsWith($assetId, $tglPakai, $jamMulai, $jamSelesai)
-            ->with(['user', 'guarantor'])
-            ->get();
+    public const SETTING_KEY = 'saw_weights';
 
-        // No conflict or single request → nothing to resolve
-        if ($conflicts->count() <= 1) {
-            // If there's exactly one pending request, auto-approve it
-            if ($conflicts->count() === 1 && $conflicts->first()->isPending()) {
-                $conflicts->first()->update(['status' => Peminjaman::STATUS_APPROVED]);
+    /**
+     * @return Collection<int, Peminjaman>  Tiket LAIN yang ditolak karena
+     *                                      tergeser tiket baru (untuk notifikasi).
+     */
+    public function resolveConflictsFor(Peminjaman $new): Collection
+    {
+        return DB::transaction(function () use ($new) {
+            $candidates = Peminjaman::conflictsWith(
+                $new->asset_id,
+                $new->tgl_pakai->toDateString(),
+                $new->jam_mulai,
+                $new->jam_selesai
+            )
+                ->with(['user', 'guarantor'])
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get();
+
+            // Make sure the new booking is part of the candidate set.
+            if (! $candidates->contains('id', $new->id)) {
+                $candidates->push($new->loadMissing(['user', 'guarantor']));
             }
-            return;
-        }
 
-        // ── Step 1: Check for Hak Veto (Kepsek override) ────────────
-        $vetoRequest = $this->findVetoRequest($conflicts);
+            $others = $candidates->where('id', '!=', $new->id);
 
-        if ($vetoRequest) {
-            $this->applyVeto($vetoRequest, $conflicts);
-            return;
-        }
+            // ── No real conflict → auto approve ─────────────────────
+            if ($others->isEmpty()) {
+                if ($new->isPending()) {
+                    $new->update(['status' => Peminjaman::STATUS_APPROVED]);
+                }
+                return collect();
+            }
 
-        // ── Step 2: Run SAW algorithm ────────────────────────────────
-        $this->runSaw($conflicts);
-    }
+            // ── Hak Veto ─────────────────────────────────────────────
+            if ($this->isVetoRequest($new)) {
+                $this->approveAndRejectOthers($new, $others, null, fn () => 'Otomatis ditolak: Hak Veto Admin / Kepala Sekolah.');
+                Log::info("Hak Veto applied: Peminjaman #{$new->id} approved, conflicting bookings rejected.");
+                return $others->values();
+            }
 
-    /**
-     * Find a Kepsek request among the conflicts (Hak Veto).
-     *
-     * @param Collection<int, Peminjaman> $conflicts
-     * @return Peminjaman|null
-     */
-    protected function findVetoRequest(Collection $conflicts): ?Peminjaman
-    {
-        return $conflicts->first(function (Peminjaman $p) {
-            // Direct Kepsek/Admin request (not a student borrower)
-            return ! $p->is_student_borrower && ($p->user->isKepsek() || $p->user->isAdmin());
+            $vetoHolder = $others->first(fn (Peminjaman $p) => $this->isVetoRequest($p));
+
+            if ($vetoHolder) {
+                $new->update([
+                    'status'          => Peminjaman::STATUS_REJECTED,
+                    'saw_final_score' => null,
+                    'cancel_reason'   => 'Otomatis ditolak: Hak Veto Admin / Kepala Sekolah.',
+                ]);
+                Log::info("Hak Veto: Peminjaman #{$new->id} rejected, slot held by #{$vetoHolder->id}.");
+                return collect();
+            }
+
+            // ── SAW ──────────────────────────────────────────────────
+            $scores   = self::scoreMatrix($this->buildDecisionMatrix($candidates), self::currentWeights());
+            $winnerId = array_key_first($scores);
+
+            if ($winnerId === $new->id) {
+                $this->approveAndRejectOthers(
+                    $new,
+                    $others,
+                    $scores,
+                    fn (Peminjaman $p) => "Ditolak oleh SAW: skor akhir {$scores[$p->id]} (kalah dari #{$new->id})."
+                );
+            } else {
+                $new->update([
+                    'status'          => Peminjaman::STATUS_REJECTED,
+                    'saw_final_score' => $scores[$new->id],
+                    'cancel_reason'   => "Ditolak oleh SAW: skor akhir {$scores[$new->id]} (kalah dari #{$winnerId}).",
+                ]);
+            }
+
+            Log::info("SAW resolved for Peminjaman #{$new->id}: winner #{$winnerId}.", ['scores' => $scores]);
+
+            return $winnerId === $new->id ? $others->values() : collect();
         });
     }
 
     /**
-     * Apply Hak Veto: approve the Kepsek request and force-cancel all others.
+     * Approve $winner and reject every booking in $others.
      *
-     * @param Peminjaman $vetoRequest
-     * @param Collection<int, Peminjaman> $conflicts
-     * @return void
+     * @param Collection<int, Peminjaman> $others
+     * @param array<int, float>|null $scores  SAW scores keyed by ID (null for veto)
+     * @param callable(Peminjaman): string $reason
      */
-    protected function applyVeto(Peminjaman $vetoRequest, Collection $conflicts): void
+    protected function approveAndRejectOthers(Peminjaman $winner, Collection $others, ?array $scores, callable $reason): void
     {
-        DB::transaction(function () use ($vetoRequest, $conflicts) {
-            // Approve the Kepsek's request
-            $vetoRequest->update([
-                'status'          => Peminjaman::STATUS_APPROVED,
-                'saw_final_score' => null, // SAW not used for veto
+        $winner->update([
+            'status'          => Peminjaman::STATUS_APPROVED,
+            'saw_final_score' => $scores[$winner->id] ?? null,
+            'cancel_reason'   => null,
+        ]);
+
+        $others->each(function (Peminjaman $p) use ($reason, $scores) {
+            $p->update([
+                'status'          => Peminjaman::STATUS_REJECTED,
+                'saw_final_score' => $scores[$p->id] ?? null,
+                'cancel_reason'   => $reason($p),
             ]);
-
-            // Force-cancel all other conflicting requests
-            $conflicts
-                ->where('id', '!=', $vetoRequest->id)
-                ->each(function (Peminjaman $p) {
-                    $p->update([
-                        'status'        => 'rejected',
-                        'cancel_reason' => 'Otomatis ditolak: Hak Veto Admin / Kepala Sekolah.',
-                    ]);
-                });
-
-            Log::info("Hak Veto applied: Peminjaman #{$vetoRequest->id} approved, others force-canceled.");
         });
     }
 
     /**
-     * Run the full SAW algorithm on a set of conflicting requests.
-     *
-     * @param Collection<int, Peminjaman> $conflicts  Must have >= 2 items
-     * @return void
+     * A veto request is a direct (non-student) request by Kepsek or Admin.
      */
-    protected function runSaw(Collection $conflicts): void
+    protected function isVetoRequest(Peminjaman $p): bool
     {
-        // ── Step 1: Build the decision matrix ────────────────────────
-        $matrix = $this->buildDecisionMatrix($conflicts);
-
-        // ── Step 2: Normalize the matrix ─────────────────────────────
-        $normalized = $this->normalizeMatrix($matrix);
-
-        // ── Step 3: Calculate weighted scores ────────────────────────
-        $scores = $this->calculateWeightedScores($normalized);
-
-        // ── Step 4: Apply results ────────────────────────────────────
-        $this->applyResults($conflicts, $scores);
+        return ! $p->is_student_borrower && ($p->user->isKepsek() || $p->user->isAdmin());
     }
 
     /**
      * Build the raw decision matrix from conflicting peminjaman records.
      *
-     * Returns an associative array keyed by peminjaman ID:
+     * Returns an associative array keyed by peminjaman ID, preserving the
+     * collection order (used as the tie-breaker):
      * [
      *   peminjaman_id => ['C1' => jabatan_score, 'C2' => urgensi_score, 'C3' => lead_time_score],
      *   ...
@@ -186,11 +209,25 @@ class SawCalculatorService
             $matrix[$peminjaman->id] = [
                 'C1' => $peminjaman->getEffectiveJabatanScore(), // Jabatan (Benefit)
                 'C2' => $peminjaman->urgensi_score,              // Urgensi (Benefit)
-                'C3' => $peminjaman->lead_time_score,            // Lead Time (Cost)
+                'C3' => $peminjaman->lead_time_score,            // Lead Time (Benefit)
             ];
         }
 
         return $matrix;
+    }
+
+    /**
+     * Normalize a decision matrix and return the weighted SAW scores,
+     * sorted from highest to lowest. Ties keep the matrix order, so the
+     * alternative listed first (the earliest request) wins a tie.
+     *
+     * @param array<int, array<string, int|float>> $matrix
+     * @param array<string, float>|null $weights  null = bobot default
+     * @return array<int, float>
+     */
+    public static function scoreMatrix(array $matrix, ?array $weights = null): array
+    {
+        return self::calculateWeightedScores(self::normalizeMatrix($matrix), $weights ?? self::WEIGHTS);
     }
 
     /**
@@ -199,16 +236,17 @@ class SawCalculatorService
      * For BENEFIT criteria: r_ij = x_ij / max(x_j)
      * For COST criteria:    r_ij = min(x_j) / x_ij
      *
-     * @param array<int, array<string, int>> $matrix
+     * @param array<int, array<string, int|float>> $matrix
+     * @param array<string, string> $types  benefit|cost per kriteria
      * @return array<int, array<string, float>>
      */
-    protected function normalizeMatrix(array $matrix): array
+    protected static function normalizeMatrix(array $matrix, array $types = self::TYPES): array
     {
         if (empty($matrix)) {
             return [];
         }
 
-        $criteria = array_keys(self::TYPES); // ['C1', 'C2', 'C3']
+        $criteria = array_keys($types); // ['C1', 'C2', 'C3']
 
         // Calculate max and min for each criterion column
         $columnStats = [];
@@ -228,13 +266,11 @@ class SawCalculatorService
                 $max   = $columnStats[$c]['max'];
                 $min   = $columnStats[$c]['min'];
 
-                if (self::TYPES[$c] === 'benefit') {
-                    // Benefit: r_ij = x_ij / max(x_j)
-                    // Guard against division by zero (all values are 0)
+                if ($types[$c] === 'benefit') {
+                    // Benefit: r_ij = x_ij / max(x_j) — guard against division by zero
                     $normalized[$id][$c] = $max > 0 ? $value / $max : 0;
                 } else {
-                    // Cost: r_ij = min(x_j) / x_ij
-                    // Guard against division by zero
+                    // Cost: r_ij = min(x_j) / x_ij — guard against division by zero
                     $normalized[$id][$c] = $value > 0 ? $min / $value : 0;
                 }
             }
@@ -249,58 +285,25 @@ class SawCalculatorService
      * Formula: V_i = Σ (w_j × r_ij)
      *
      * @param array<int, array<string, float>> $normalized
-     * @return array<int, float>  Keyed by peminjaman ID, sorted descending by score
+     * @param array<string, float> $weights
+     * @return array<int, float>  Keyed by peminjaman ID, sorted descending by score (stable)
      */
-    protected function calculateWeightedScores(array $normalized): array
+    protected static function calculateWeightedScores(array $normalized, array $weights): array
     {
         $scores = [];
 
         foreach ($normalized as $id => $row) {
             $score = 0;
-            foreach (self::WEIGHTS as $c => $weight) {
+            foreach ($weights as $c => $weight) {
                 $score += $weight * ($row[$c] ?? 0);
             }
             $scores[$id] = round($score, 4);
         }
 
-        // Sort by score descending (highest priority first)
+        // Sort by score descending; PHP 8 sorting is stable, so ties keep input order.
         arsort($scores);
 
         return $scores;
-    }
-
-    /**
-     * Apply SAW results: approve the winner, reject the rest.
-     * Updates saw_final_score for all conflicting requests.
-     *
-     * @param Collection<int, Peminjaman> $conflicts
-     * @param array<int, float> $scores  Sorted descending
-     * @return void
-     */
-    protected function applyResults(Collection $conflicts, array $scores): void
-    {
-        DB::transaction(function () use ($conflicts, $scores) {
-            $winnerId = array_key_first($scores); // Highest score
-
-            foreach ($conflicts as $peminjaman) {
-                $finalScore = $scores[$peminjaman->id] ?? 0;
-                $isWinner   = $peminjaman->id === $winnerId;
-
-                $peminjaman->update([
-                    'saw_final_score' => $finalScore,
-                    'status'          => $isWinner
-                        ? Peminjaman::STATUS_APPROVED
-                        : Peminjaman::STATUS_REJECTED,
-                    'cancel_reason'   => $isWinner
-                        ? null
-                        : "Ditolak oleh SAW: skor akhir {$finalScore} (kalah dari #{$winnerId}).",
-                ]);
-            }
-
-            Log::info("SAW resolved: Winner is Peminjaman #{$winnerId} with score {$scores[$winnerId]}.", [
-                'scores' => $scores,
-            ]);
-        });
     }
 
     /**
@@ -329,13 +332,35 @@ class SawCalculatorService
     }
 
     /**
-     * Get the SAW weights for external reference (e.g., admin dashboard).
+     * Bobot default SAW (tanpa konfigurasi admin).
      *
      * @return array<string, float>
      */
     public static function getWeights(): array
     {
         return self::WEIGHTS;
+    }
+
+    /**
+     * Bobot yang berlaku: hasil konfigurasi admin bila ada & valid,
+     * selain itu bobot default.
+     *
+     * @return array<string, float>
+     */
+    public static function currentWeights(): array
+    {
+        $saved = Setting::getValue(self::SETTING_KEY);
+
+        if (! is_array($saved) || array_diff(array_keys(self::WEIGHTS), array_keys($saved))) {
+            return self::WEIGHTS;
+        }
+
+        $weights = [];
+        foreach (array_keys(self::WEIGHTS) as $c) {
+            $weights[$c] = (float) $saved[$c];
+        }
+
+        return abs(array_sum($weights) - 1.0) < 0.001 ? $weights : self::WEIGHTS;
     }
 
     /**

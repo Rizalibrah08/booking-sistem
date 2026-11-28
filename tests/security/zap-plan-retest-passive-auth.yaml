@@ -1,0 +1,43 @@
+# OWASP ZAP Automation Framework - retest pasif dengan sesi login (tanpa active scan).
+# Memverifikasi perbaikan D-13/D-14 (SRI, CSP, anti-clickjacking, nosniff) pada halaman terautentikasi.
+# Variabel lingkungan: ZAP_TARGET, ZAP_REPORT_DIR. Cookie sesi disuntikkan lewat aturan Replacer (lihat README).
+env:
+  contexts:
+    - name: mbs-retest-auth
+      urls:
+        - ${ZAP_TARGET}
+      includePaths:
+        - ${ZAP_TARGET}.*
+      excludePaths:
+        - ${ZAP_TARGET}/logout.*
+        - ${ZAP_TARGET}/login.*
+        - ${ZAP_TARGET}/profil/password.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: mbs-retest-auth
+      url: ${ZAP_TARGET}/dashboard
+      maxDuration: 3
+      maxDepth: 4
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-retest-auth-pasif.html
+      reportTitle: "MBS Booking - ZAP retest pasif dengan sesi Guru"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-retest-auth-pasif.json

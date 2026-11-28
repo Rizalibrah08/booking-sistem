@@ -2,13 +2,21 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property int $id
+ * @property string $nama_aset
+ * @property string $kategori
+ * @property string $status
+ * @property bool $is_restricted_for_student
+ * @property \Illuminate\Support\Carbon|null $deleted_at
+ */
 class Asset extends Model
 {
-    use HasFactory;
+    use SoftDeletes;
 
     // ── Status Constants ────────────────────────────────────────────
     public const STATUS_TERSEDIA    = 'tersedia';
@@ -48,6 +56,7 @@ class Asset extends Model
     /**
      * All booking requests for this asset.
      */
+    /** @return HasMany<Peminjaman, $this> */
     public function peminjamans(): HasMany
     {
         return $this->hasMany(Peminjaman::class, 'asset_id');

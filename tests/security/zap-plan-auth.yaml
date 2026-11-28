@@ -1,0 +1,69 @@
+# OWASP ZAP Automation Framework - NFR-SEC-01 (bagian B: sesi login guru)
+# Variabel lingkungan:
+#   ZAP_TARGET       mis. http://127.0.0.1:8124
+#   ZAP_REPORT_DIR   folder laporan
+# Sesi login guru disuntikkan lewat aturan Replacer pada baris perintah ZAP (lihat README.md):
+#   -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie
+#   -config replacer.full_list(0).replacement="$ZAP_COOKIE"   (cookie dari login-cookie.sh)
+# Sesi dipertahankan dengan mengecualikan /logout dan /profil/password dari scan.
+# HANYA untuk instance uji lokal (database uji) - active scan akan mengirim form (membuat data sampah).
+env:
+  contexts:
+    - name: mbs-guru
+      urls:
+        - ${ZAP_TARGET}/dashboard
+      includePaths:
+        - ${ZAP_TARGET}.*
+      excludePaths:
+        - ${ZAP_TARGET}/logout.*
+        - ${ZAP_TARGET}/profil/password.*
+        - ${ZAP_TARGET}/login.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: requestor
+    requests:
+      - url: ${ZAP_TARGET}/dashboard
+        method: GET
+        responseCode: 200
+  - type: spider
+    parameters:
+      context: mbs-guru
+      url: ${ZAP_TARGET}/dashboard
+      maxDuration: 3
+      maxDepth: 5
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: mbs-guru
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+      delayInMs: 0
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: requestor
+    requests:
+      - url: ${ZAP_TARGET}/dashboard
+        method: GET
+        responseCode: 200
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-nfr-sec-01b-guru.html
+      reportTitle: "MBS Booking - ZAP scan sesi guru (NFR-SEC-01B)"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: zap-nfr-sec-01b-guru.json

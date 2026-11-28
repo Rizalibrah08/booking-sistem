@@ -1,0 +1,132 @@
+# Pipeline pengujian otomatis MBS Booking (P4: Push → CI → Test → laporan).
+# Lapis piramida: analisis statis → unit + feature (PHPUnit) → HTTP/service (Newman) → E2E (Playwright).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Jakarta
+  APP_TIMEZONE: Asia/Jakarta
+
+jobs:
+  static-and-unit:
+    name: Analisis statis + PHPUnit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, intl
+          coverage: xdebug
+
+      - name: Install dependensi PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit keamanan dependensi
+        run: composer audit --no-interaction
+
+      - name: Analisis statis (PHPStan/Larastan level 6)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: PHPUnit + coverage
+        run: vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml --log-junit=junit.xml
+
+      - name: Simpan laporan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-report
+          path: |
+            coverage.xml
+            junit.xml
+
+  http-and-e2e:
+    name: Newman (HTTP) + Playwright (E2E)
+    runs-on: ubuntu-latest
+    needs: static-and-unit
+    env:
+      APP_ENV: local
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8123
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/ci.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, intl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependensi
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+          npm run build
+          pip install playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Siapkan aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          php artisan migrate:fresh --seed --force
+
+      - name: Jalankan server
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8123 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8123/up && break; sleep 1; done
+
+      - name: Newman (Postman collection)
+        if: matrix.browser == 'chromium'
+        run: |
+          npx --yes -p newman newman run tests/postman/MBS_Booking.postman_collection.json \
+            -e tests/postman/Lokal-Dev.postman_environment.json \
+            --env-var base_url=http://127.0.0.1:8123 --reporters cli,junit \
+            --reporter-junit-export newman-junit.xml
+          php artisan migrate:fresh --seed --force
+          php artisan cache:clear
+
+      - name: Playwright black-box (${{ matrix.browser }})
+        env:
+          BROWSER: ${{ matrix.browser }}
+          BASE_URL: http://127.0.0.1:8123
+        run: python tests/e2e/blackbox.py
+
+      - name: Simpan bukti pengujian
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.browser }}
+          path: |
+            tests/e2e/output/
+            newman-junit.xml
+            storage/logs/

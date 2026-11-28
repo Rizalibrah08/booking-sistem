@@ -1,0 +1,2300 @@
+{
+  "info": {
+    "_postman_id": "b5f1c0de-6d1a-4c7e-9a51-0b0c4b00b001",
+    "name": "MBS Booking - Uji HTTP/Service",
+    "description": "Pengujian lapis HTTP/service aplikasi Laravel MBS Booking (server-rendered Blade, bukan REST API).\nSemua URL memakai {{base_url}} dari environment. Cookie sesi dibawa otomatis oleh cookie jar Postman/Newman;\ntoken CSRF diekstrak dari HTML (input _token / meta csrf-token) ke variabel environment {{csrf_token}}.\nJalankan berurutan (Collection Runner / Newman) pada database hasil migrate:fresh --seed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Pengaman: base_url wajib berasal dari environment (tanpa URL hardcode).",
+          "if (!pm.environment.get('base_url')) {",
+          "    throw new Error('Variabel base_url belum di-set. Pilih environment \"Lokal-Dev\" atau pakai --env-var base_url=...');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Ekstraksi otomatis token CSRF dari setiap respons HTML. Token terbaru",
+          "// disimpan ke environment agar request POST/PUT berikutnya lolos VerifyCsrfToken.",
+          "const ct = pm.response.headers.get('Content-Type') || '';",
+          "if (ct.indexOf('text/html') !== -1) {",
+          "    const html = pm.response.text();",
+          "    const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+          "    if (m) { pm.environment.set('csrf_token', m[1]); }",
+          "}",
+          "pm.test('[global] Tidak ada error server (status < 500)', function () {",
+          "    pm.expect(pm.response.code).to.be.below(500);",
+          "});",
+          "pm.test('[global] Bukan 419 Page Expired (CSRF/sesi valid)', function () {",
+          "    pm.expect(pm.response.code).to.not.eql(419);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Smoke",
+      "description": "Uji asap: server hidup, halaman login tersedia, rute terproteksi menolak tamu.",
+      "item": [
+        {
+          "name": "GET /up (health check)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/up",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "up"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - aplikasi sehat', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Waktu respons < 2000 ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /login berisi form",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Content-Type text/html', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "});",
+                  "pm.test('Memuat form POST ke /login dengan field email, password, _token', function () {",
+                  "    pm.expect(html).to.match(/<form[^>]+method=\"POST\"/i);",
+                  "    pm.expect(html).to.include('name=\"email\"');",
+                  "    pm.expect(html).to.include('name=\"password\"');",
+                  "    pm.expect(html).to.include('name=\"_token\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /dashboard tanpa login → 302 /login",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - tamu ditolak middleware auth', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Auth",
+      "description": "Login valid (redirect per peran), logout, login dengan password salah.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login guru valid → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /dashboard (sesi guru aktif)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - cookie sesi dibawa otomatis oleh cookie jar', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Halaman memuat tombol logout (pengguna terautentikasi)', function () {",
+                  "    pm.expect(pm.response.text()).to.include('/logout');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login (token baru setelah logout)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login password salah → 302 /login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "salah-total-123",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - kredensial ditolak', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location kembali ke /login (bukan ke dashboard)', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login memuat pesan \"Email atau password salah\"",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - masih sebagai tamu', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Pesan galat \"Email atau password salah\" ditampilkan', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Email atau password salah');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Otorisasi",
+      "description": "Kontrol akses berbasis peran: guru ke rute admin dan kepsek ke rute khusus admin harus 403.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru (rizal) → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "description": "Laravel meregenerasi token CSRF saat login; token diambil ulang dari meta csrf-token halaman terautentikasi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman sesuai peran dapat dibuka', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Meta csrf-token tersedia & tersimpan ke environment', function () {",
+                  "    pm.expect(pm.response.text()).to.match(/<meta name=\"csrf-token\" content=\"[^\"]+\"/);",
+                  "    pm.expect(pm.environment.get('csrf_token')).to.have.lengthOf.at.least(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/dashboard sebagai guru → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden - guru tidak boleh membuka area admin', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('Bukan redirect ke login (pengguna sudah terautentikasi)', function () {",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai kepsek → 302 /admin/dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_kepsek}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /admin/dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/admin/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            },
+            "description": "Laravel meregenerasi token CSRF saat login; token diambil ulang dari meta csrf-token halaman terautentikasi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman sesuai peran dapat dibuka', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Meta csrf-token tersedia & tersimpan ke environment', function () {",
+                  "    pm.expect(pm.response.text()).to.match(/<meta name=\"csrf-token\" content=\"[^\"]+\"/);",
+                  "    pm.expect(pm.environment.get('csrf_token')).to.have.lengthOf.at.least(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/users sebagai kepsek → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden - manajemen pengguna khusus admin', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Chaining Peminjaman (CRUD-like)",
+      "description": "Create → Read → Update(cancel) → Read. ID tiket diambil dari header Location dan dibawa antarlangkah via pm.environment.set(\"id_peminjaman\").",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru (rizal) → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/create (ambil _token form)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200 - form pengajuan tampil', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Form memuat field wajib peminjaman', function () {",
+                  "    ['asset_id', 'tgl_pakai', 'jam_mulai', 'jam_selesai', 'tujuan', 'urgensi_score'].forEach(function (f) {",
+                  "        pm.expect(html, 'field ' + f).to.include('name=\"' + f + '\"');",
+                  "    });",
+                  "});",
+                  "pm.test('Aset uji ({{asset_id}}) tersedia sebagai pilihan', function () {",
+                  "    pm.expect(html).to.include('value=\"' + pm.environment.get('asset_id') + '\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /peminjamans (Create) → 302 + simpan id_peminjaman",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "{{asset_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_pakai",
+                  "value": "{{tgl_pakai}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_mulai",
+                  "value": "13:00",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_selesai",
+                  "value": "15:00",
+                  "type": "text"
+                },
+                {
+                  "key": "tujuan",
+                  "value": "Uji otomatis Newman - latihan futsal ekstrakurikuler",
+                  "type": "text"
+                },
+                {
+                  "key": "urgensi_score",
+                  "value": "3",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Tanggal pakai dinamis H+5 (zona WIB, UTC+7) - tidak di-hardcode agar tidak",
+                  "// pernah jatuh ke masa lalu (aturan after_or_equal:today).",
+                  "const wib = new Date(Date.now() + 7 * 3600 * 1000);",
+                  "const h5 = new Date(wib.getTime() + 5 * 24 * 3600 * 1000);",
+                  "const tgl = h5.toISOString().slice(0, 10);",
+                  "pm.environment.set('tgl_pakai', tgl);",
+                  "pm.environment.unset('id_peminjaman');",
+                  "console.log('tgl_pakai (H+5) =', tgl);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - pengajuan diterima (bukan 419/422/500)', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "const loc = pm.response.headers.get('Location') || '';",
+                  "const p = pathOf(loc);",
+                  "const m = p.match(/^\\/peminjamans\\/(\\d+)$/);",
+                  "pm.test('Location mengarah ke detail tiket /peminjamans/{id}', function () {",
+                  "    pm.expect(m, 'Location = ' + loc + ' (kembali ke form = validasi gagal)').to.not.be.null;",
+                  "});",
+                  "if (m) {",
+                  "    pm.environment.set('id_peminjaman', m[1]);",
+                  "    pm.environment.set('kode_tiket', '#TKT-' + m[1].padStart(4, '0'));",
+                  "}",
+                  "pm.test('id_peminjaman tersimpan di environment untuk langkah berikutnya', function () {",
+                  "    pm.expect(pm.environment.get('id_peminjaman')).to.match(/^\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/{{id_peminjaman}} (Read) → Approved",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_peminjaman}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_peminjaman}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200 - detail tiket milik sendiri dapat dibuka', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Memuat kode tiket ' + pm.environment.get('kode_tiket'), function () {",
+                  "    pm.expect(pm.environment.get('kode_tiket'), 'kode_tiket dari langkah Create').to.match(/^#TKT-\\d{4,}$/);",
+                  "    pm.expect(html).to.include(pm.environment.get('kode_tiket'));",
+                  "});",
+                  "pm.test('Status tiket Approved (tidak ada konflik jadwal)', function () {",
+                  "    pm.expect(html).to.match(/badge-approved[^>]*>\\s*Approved/);",
+                  "});",
+                  "pm.test('Flash sukses dari redirect ditampilkan', function () {",
+                  "    pm.expect(html).to.include('berhasil diajukan dan disetujui');",
+                  "});",
+                  "pm.test('Tanggal pakai (format d M Y) sesuai nilai dinamis dari pre-request', function () {",
+                  "    const bulan = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];",
+                  "    const parts = pm.environment.get('tgl_pakai').split('-');",
+                  "    const teks = parts[2] + ' ' + bulan[+parts[1] - 1] + ' ' + parts[0];",
+                  "    pm.expect(html).to.include(teks);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /peminjamans/{{id_peminjaman}}/cancel (Update) → 302",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/peminjamans/{{id_peminjaman}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_peminjaman}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_peminjaman}}",
+                "cancel"
+              ]
+            },
+            "description": "Form HTML tidak mendukung PUT, sehingga Laravel memakai method spoofing: POST + field _method=PUT.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "cancel_reason",
+                  "value": "Jadwal ekstrakurikuler diundur (uji Newman)",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - pembatalan diproses', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location kembali ke detail tiket yang sama', function () {",
+                  "    const p = pathOf(pm.response.headers.get('Location') || '');",
+                  "    pm.expect(p).to.eql('/peminjamans/' + pm.environment.get('id_peminjaman'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/{{id_peminjaman}} (Read ulang) → Canceled",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_peminjaman}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_peminjaman}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Status tiket berubah menjadi Canceled', function () {",
+                  "    pm.expect(html).to.match(/badge-canceled[^>]*>\\s*Canceled/);",
+                  "});",
+                  "pm.test('Alasan pembatalan tersimpan dan ditampilkan', function () {",
+                  "    pm.expect(html).to.include('Jadwal ekstrakurikuler diundur (uji Newman)');",
+                  "});",
+                  "pm.test('Form pembatalan tidak lagi ditampilkan', function () {",
+                  "    pm.expect(html).to.not.include('name=\"cancel_reason\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Validasi Negatif",
+      "description": "Input tidak valid harus ditolak: 302 kembali ke form dengan pesan error di sesi.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru (siti) → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru2}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/create (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const wib = new Date(Date.now() + 7 * 3600 * 1000);",
+                  "pm.environment.set('tgl_pakai', new Date(wib.getTime() + 5 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /peminjamans jam_selesai < jam_mulai → 302 kembali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "{{asset_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_pakai",
+                  "value": "{{tgl_pakai}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_mulai",
+                  "value": "15:00",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_selesai",
+                  "value": "10:00",
+                  "type": "text"
+                },
+                {
+                  "key": "tujuan",
+                  "value": "Uji negatif: jam terbalik",
+                  "type": "text"
+                },
+                {
+                  "key": "urgensi_score",
+                  "value": "2",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - validasi gagal, server mengalihkan kembali', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location kembali ke /peminjamans/create (BUKAN ke halaman detail tiket)', function () {",
+                  "    const p = pathOf(pm.response.headers.get('Location') || '');",
+                  "    pm.expect(p).to.eql('/peminjamans/create');",
+                  "    pm.expect(p).to.not.match(/^\\/peminjamans\\/\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/create memuat \"Jam selesai harus setelah jam mulai\"",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Pesan validasi jam ditampilkan', function () {",
+                  "    pm.expect(html).to.include('Jam selesai harus setelah jam mulai');",
+                  "});",
+                  "pm.test('Input lama (old) dipertahankan: tujuan terisi kembali', function () {",
+                  "    pm.expect(html).to.include('Uji negatif: jam terbalik');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /peminjamans tanpa field wajib → 302 kembali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - validasi gagal, server mengalihkan kembali', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location kembali ke /peminjamans/create (BUKAN ke halaman detail tiket)', function () {",
+                  "    const p = pathOf(pm.response.headers.get('Location') || '');",
+                  "    pm.expect(p).to.eql('/peminjamans/create');",
+                  "    pm.expect(p).to.not.match(/^\\/peminjamans\\/\\d+$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/create memuat error field wajib",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Semua pesan \"wajib\" muncul', function () {",
+                  "    ['Aset wajib dipilih.', 'Tanggal pakai wajib diisi.', 'Jam mulai wajib diisi.',",
+                  "     'Jam selesai wajib diisi.', 'Tujuan peminjaman wajib diisi.', 'Tingkat urgensi wajib dipilih.']",
+                  "        .forEach(function (msg) { pm.expect(html, msg).to.include(msg); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /peminjamans - tidak ada tiket yang tercipta dari input invalid",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Daftar tiket siti tidak memuat tujuan uji negatif', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('Uji negatif: jam terbalik');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Ekspor",
+      "description": "Ekspor laporan CSV oleh admin dengan rentang tanggal dinamis.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login tampil (sesi tamu)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const m = html.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || html.match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Token CSRF (_token) berhasil diekstrak dari HTML', function () {",
+                  "    pm.expect(m, 'input _token tidak ditemukan').to.not.be.null;",
+                  "    pm.expect(m[1]).to.have.lengthOf.at.least(20);",
+                  "});",
+                  "if (m) { pm.environment.set('csrf_token', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai admin → 302 /admin/dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_admin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - login berhasil lalu dialihkan', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Location mengarah ke /admin/dashboard', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/admin/dashboard');",
+                  "});",
+                  "pm.test('Cookie sesi diterbitkan (Set-Cookie)', function () {",
+                  "    pm.expect(pm.response.headers.has('Set-Cookie')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            },
+            "description": "Laravel meregenerasi token CSRF saat login; token diambil ulang dari meta csrf-token halaman terautentikasi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman sesuai peran dapat dibuka', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Meta csrf-token tersedia & tersimpan ke environment', function () {",
+                  "    pm.expect(pm.response.text()).to.match(/<meta name=\"csrf-token\" content=\"[^\"]+\"/);",
+                  "    pm.expect(pm.environment.get('csrf_token')).to.have.lengthOf.at.least(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/peminjamans/export → 200 text/csv",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/export?dari={{dari}}&sampai={{sampai}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "{{dari}}"
+                },
+                {
+                  "key": "sampai",
+                  "value": "{{sampai}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Rentang dinamis: H-30 s.d. H+30 (WIB) supaya mencakup tiket H+5 dari folder 03.",
+                  "const wib = new Date(Date.now() + 7 * 3600 * 1000);",
+                  "const fmt = function (d) { return d.toISOString().slice(0, 10); };",
+                  "pm.environment.set('dari', fmt(new Date(wib.getTime() - 30 * 86400000)));",
+                  "pm.environment.set('sampai', fmt(new Date(wib.getTime() + 30 * 86400000)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.text();",
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Content-Type text/csv', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "});",
+                  "pm.test('Content-Disposition attachment dengan nama file .csv', function () {",
+                  "    const cd = pm.response.headers.get('Content-Disposition') || '';",
+                  "    pm.expect(cd).to.include('attachment');",
+                  "    pm.expect(cd).to.match(/filename=.*laporan-peminjaman-.*\\.csv/);",
+                  "});",
+                  "pm.test('Baris header CSV memuat kolom \"Tiket\" (pemisah ;)', function () {",
+                  "    const header = body.replace(/^\\uFEFF/, '').split(/\\r?\\n/)[0];",
+                  "    pm.expect(header).to.include('Tiket');",
+                  "    const kolom = header.split(';').map(function (c) { return c.replace(/^\"|\"$/g, ''); });",
+                  "    pm.expect(kolom).to.include.members(['Tiket', 'Tanggal Pakai', 'Aset', 'Status']);",
+                  "});",
+                  "const kode = pm.environment.get('kode_tiket');",
+                  "if (kode) {",
+                  "    pm.test('Tiket hasil chaining (' + kode + ') ikut terekspor berstatus canceled', function () {",
+                  "        const row = body.split(/\\r?\\n/).find(function (l) { return l.indexOf(kode) === 0; });",
+                  "        pm.expect(row, 'baris ' + kode).to.exist;",
+                  "        pm.expect(row).to.include('canceled');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET export dengan sampai < dari → 302 (validasi)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/peminjamans"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/export?dari={{sampai}}&sampai={{dari}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "{{sampai}}"
+                },
+                {
+                  "key": "sampai",
+                  "value": "{{dari}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 302 - rentang tanggal terbalik ditolak', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "});",
+                  "pm.test('Tidak mengirim file CSV', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type') || '').to.not.include('text/csv');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sandbox Postman tidak menyediakan kelas URL; ambil path dari header Location secara manual.",
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - logout diterima (bukan 419 CSRF mismatch)', function () {",
+                  "    pm.expect(pm.response.code, 'Bila 419, token CSRF di environment kedaluwarsa').to.eql(302);",
+                  "});",
+                  "pm.test('Dialihkan kembali ke /login', function () {",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    }
+  ]
+}

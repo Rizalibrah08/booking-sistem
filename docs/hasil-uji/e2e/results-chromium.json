@@ -1,0 +1,317 @@
+[
+ {
+  "id": "TC-01-01",
+  "status": "Pass",
+  "actual": "Masuk ke /admin/dashboard",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-01-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-01-02",
+  "status": "Pass",
+  "actual": "Masuk ke /dashboard",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-01-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-01-03",
+  "status": "Pass",
+  "actual": "Form tidak terkirim; browser menampilkan \"Please fill out this field.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-01-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-01-04",
+  "status": "Pass",
+  "actual": "Tetap di halaman login, pesan: \"Email atau password salah.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-01-04.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-01-05",
+  "status": "Pass",
+  "actual": "Percobaan ke-5: \"Email atau password salah.\"; percobaan ke-6: \"Terlalu banyak percobaan login. Silakan coba lagi dalam 48 detik.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-01-05.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-02-01",
+  "status": "Pass",
+  "actual": "HTTP 403 saat Guru membuka /admin/dashboard",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-02-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-02-02",
+  "status": "Pass",
+  "actual": "Diarahkan ke /login",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-02-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-02-03",
+  "status": "Pass",
+  "actual": "HTTP 403 saat Kepsek membuka /admin/users",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-02-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-01",
+  "status": "Pass",
+  "actual": "Tiket #1 dibuat, status approved; pesan: \"Peminjaman berhasil diajukan dan disetujui (tidak ada konflik jadwal).\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-02",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Jam selesai harus setelah jam mulai.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-03",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Tanggal pakai tidak boleh di masa lalu.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-04",
+  "status": "Pass",
+  "actual": "Jam mulai 13:39 hari ini ditolak, pesan: \"Jam mulai sudah lewat untuk hari ini.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-04.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-05",
+  "status": "Pass",
+  "actual": "Pilihan aset: 7 aset tersedia; \"Kamera DSLR Canon\" (maintenance) tidak tampil",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-05.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-06",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Aset \"Ruang Rapat\" tidak dapat dipinjam oleh siswa (restricted).\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-06.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-03-07",
+  "status": "Pass",
+  "actual": "Pilihan penanggung jawab hanya Guru (Arief Mahmudi, Muhammad Rizal Ibrahim, Siti Rahayu); tiket siswa #2 approved",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-03-07.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-04-01",
+  "status": "Pass",
+  "actual": "Tiket Guru #4 approved (\"Terdeteksi 1 konflik jadwal. Peminjaman disetujui karena menang prioritas (SAW). Skor: 1.0000. 1 tiket yang kalah ditolak dan pemiliknya diberi tahu.\"); tiket Staf #3 menjadi rejected",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-04-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-04-02",
+  "status": "Pass",
+  "actual": "Tiket baru #5 rejected (\"Terdeteksi 1 konflik jadwal. Peminjaman ditolak karena kalah prioritas (SAW). Skor: 0.6042\"); tiket pemenang #4 tetap approved",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-04-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-04-03",
+  "status": "Pass",
+  "actual": "B (09.00-11.00) #8 rejected; A (08.00-10.00) #6 approved; C (10.30-12.00) #7 approved",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-04-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-04-04",
+  "status": "Pass",
+  "actual": "Skor sama: tiket pertama #9 approved, tiket kedua #10 rejected (\"Terdeteksi 1 konflik jadwal. Peminjaman ditolak karena kalah prioritas (SAW). Skor: 1.0000\")",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-04-04.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-05-01",
+  "status": "Pass",
+  "actual": "Tiket Kepsek #12 approved (\"Peminjaman langsung disetujui (Hak Veto). 1 tiket yang bentrok ditolak dan pemiliknya diberi tahu.\"); tiket Guru #11 menjadi rejected",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-05-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-05-02",
+  "status": "Pass",
+  "actual": "Tiket Guru #13 rejected (\"Peminjaman otomatis ditolak karena jadwal bentrok dengan agenda Kepala Sekolah/Admin (Hak Veto).\"); tiket Kepsek tetap approved",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-05-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-06-01",
+  "status": "Pass",
+  "actual": "Status menjadi canceled; pesan: \"Peminjaman berhasil dibatalkan.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-06-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-06-02",
+  "status": "Pass",
+  "actual": "Status tiket #7 menjadi canceled; pesan: \"Peminjaman berhasil dibatalkan.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-06-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-06-03",
+  "status": "Pass",
+  "actual": "Tiket rejected #3: form/tombol pembatalan tidak tampil",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-06-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-07-01",
+  "status": "Pass",
+  "actual": "Badge menu: 1; 1 notifikasi, teratas: \"Tiket #TKT-0003 Anda ditolak karena jadwalnya diambil oleh tiket #TKT-0004 dengan prioritas lebih tinggi.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-07-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-07-02",
+  "status": "Pass",
+  "actual": "Diarahkan ke /peminjamans/3; badge belum dibaca kini hilang (0)",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-07-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-07-03",
+  "status": "Pass",
+  "actual": "Notifikasi pembatalan oleh Administrator tampil",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-07-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-08-01",
+  "status": "Pass",
+  "actual": "Pesan: \"Aset berhasil ditambahkan.\"; aset tampil di daftar",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-08-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-08-02",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Nama aset wajib diisi.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-08-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-08-03",
+  "status": "Pass",
+  "actual": "Ditolak: \"Aset \"Aula Utama\" masih memiliki 2 jadwal aktif. Batalkan jadwal tersebut atau ubah status aset menjadi maintenance.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-08-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-08-04",
+  "status": "Pass",
+  "actual": "Pesan: \"Aset berhasil dihapus.\"; aset hilang dari daftar",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-08-04.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-09-01",
+  "status": "Pass",
+  "actual": "Pesan: \"Pengguna berhasil ditambahkan.\"; baris: Penguji | Baru | penguji@mbs.sch.id | Staf | 2 | 0 | Edit | Nonaktifkan | Hapus ",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-09-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-09-02",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Email sudah dipakai akun lain.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-09-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-09-03",
+  "status": "Pass",
+  "actual": "Password 7 karakter ditolak, pesan: \"Password minimal 8 karakter.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-09-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-09-04",
+  "status": "Pass",
+  "actual": "\"Pengguna berhasil dinonaktifkan.\"; login Rian kemudian ditolak: \"Email atau password salah.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-09-04.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-09-05",
+  "status": "Pass",
+  "actual": "Tombol Nonaktifkan pada akun sendiri tidak tampil",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-09-05.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-10-01",
+  "status": "Pass",
+  "actual": "Total live 1,50; ditolak: \"Total bobot harus tepat 1,00 (saat ini 1,50).\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-10-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-10-02",
+  "status": "Pass",
+  "actual": "\"Bobot SAW berhasil disimpan. Berlaku untuk pengajuan berikutnya.\"; nilai tersimpan ['0.5', '0.3', '0.2']",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-10-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-10-03",
+  "status": "Pass",
+  "actual": "\"Bobot SAW dikembalikan ke nilai default.\"; nilai kembali ['0.4', '0.35', '0.25']",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-10-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-11-01",
+  "status": "Pass",
+  "actual": "Ditolak, pesan: \"Password saat ini salah.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-11-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-11-02",
+  "status": "Pass",
+  "actual": "Password baru 7 karakter ditolak, pesan: \"Password baru minimal 8 karakter.\"",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-11-02.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-11-03",
+  "status": "Pass",
+  "actual": "\"Password berhasil diganti.\"; login ulang dengan password baru berhasil (/dashboard)",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-11-03.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-12-01",
+  "status": "Pass",
+  "actual": "File laporan-peminjaman-20261128-144247.csv: 13 tiket dalam rentang; tiket #TKT-0014 (H+40) tidak ikut",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-12-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-13-01",
+  "status": "Pass",
+  "actual": "Semua 5 halaman admin pas di lebar 390 px",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-13-01.png",
+  "browser": "chromium"
+ },
+ {
+  "id": "TC-14-01",
+  "status": "Pass",
+  "actual": "Kembali ke /login; membuka /dashboard setelah logout diarahkan ke /login",
+  "shot": "C:\\Users\\Administrator\\orca\\booking-sistem\\tests\\e2e\\output\\chromium\\evidence\\TC-14-01.png",
+  "browser": "chromium"
+ }
+]
