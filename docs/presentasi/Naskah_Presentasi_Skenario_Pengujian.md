@@ -179,7 +179,7 @@ Kebutuhan non-fungsional kami tulis dalam bentuk yang bisa diukur. *[Tunjuk kuti
 
 ## Slide 13 — Hasil eksekusi skenario (±1,5 menit)
 
-*[Tunjuk angka satu per satu]* Seluruh skenario fungsional lulus. 108 dari 108 test PHPUnit lulus. 45 dari 45 butir E2E lulus di setiap browser. 188 dari 188 assertion API lulus. Coverage baris kode mencapai 95,70 persen. Untuk kinerja, p95 saat 25 pengguna adalah 1,73 detik dengan error 0 persen, jadi target di bawah 2 detik terpenuhi.
+*[Tunjuk angka satu per satu]* Seluruh skenario fungsional lulus. 108 dari 108 test PHPUnit lulus. 45 dari 45 butir E2E lulus di setiap browser. 188 dari 188 assertion API lulus. Coverage baris kode mencapai 95,70 persen. Untuk kinerja, statusnya lulus bersyarat. Secara keseluruhan p95 saat 25 pengguna adalah 1,73 detik dengan error 0 persen, di bawah target 2 detik. Namun pada fase puncak p95 mencapai 2,02 detik dan transaksi login sedikit melewati 2 detik, sehingga kami tidak menyatakannya lulus penuh. Penyebabnya verifikasi password di PHP, bukan basis data, dan pengujian dijalankan di laptop yang sekaligus menjadi generator beban.
 
 *[Tunjuk bagian defect]* Sepanjang siklus kami menemukan 14 defect: 1 Critical, 3 High, 6 Medium, dan 4 Low. Tiga belas sudah Closed. Setiap defect yang Closed diverifikasi ulang dengan test otomatis, baik retest maupun regresi, jadi tidak hanya dinyatakan selesai. Satu defect masih Open, yaitu D-11 berprioritas Low tentang privasi kalender.
 
