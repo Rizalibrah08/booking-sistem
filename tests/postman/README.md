@@ -14,8 +14,8 @@ tests script, Collection Runner, dan test chaining.
 
 | File | Keterangan |
 |------|------------|
-| `MBS_Booking.postman_collection.json` | Koleksi Postman v2.1 dengan 6 folder dan 43 request |
-| `Lokal-Dev.postman_environment.json` | Environment `Lokal-Dev`: `base_url`, akun uji, dan variabel kosong untuk token/ID |
+| `MBS_Booking.postman_collection.json` | Koleksi Postman v2.1 dengan 9 folder dan 90 request (folder 06–08 untuk demo) |
+| `Lokal-Dev.postman_environment.json` | Environment `MBS Booking - Demo`: `base_url`, akun uji, dan variabel kosong untuk token/ID |
 | `README.md` | Dokumen ini |
 
 Laporan hasil eksekusi tersimpan di `docs/hasil-uji/api/`:
@@ -32,9 +32,30 @@ ukurannya kecil), dan `newman-cli.txt`.
 | `03 Chaining Peminjaman (CRUD-like)` | Create (`POST /peminjamans`) → Read (Approved, `#TKT-xxxx`) → Update (`PUT …/cancel` lewat `_method`) → Read (Canceled) |
 | `04 Validasi Negatif` | `jam_selesai < jam_mulai` dan form kosong → 302 kembali ke form beserta pesan error; dicek juga bahwa tidak ada tiket yang tercipta |
 | `05 Ekspor` | Admin → `GET /admin/peminjamans/export?dari=..&sampai=..` → 200, `text/csv`, `attachment`, kolom "Tiket", dan tiket dari folder 03 ikut terekspor; rentang tanggal terbalik → 302 |
+| `06 DEMO Hak Veto Kepsek + Notifikasi` | Guru (Rizal) memesan Ruang Rapat H+7 08:00–10:00 → Approved. Kepsek memesan slot yang sama → Approved lewat Hak Veto, tiket guru otomatis Rejected, dan guru menerima notifikasi "Tiket #TKT-xxxx Anda ditolak". Di akhir tiket kepsek dibatalkan supaya slot kosong lagi |
+| `07 DEMO Kepemilikan Tiket (IDOR)` | Guru lain (Siti) membuka tiket Rizal dari folder 06 lewat URL langsung → 403; ID yang tidak ada → 404 |
+| `08 DEMO CRUD Aset (Admin)` | Admin menambah aset → tampil di daftar → status diubah ke maintenance → aset tidak muncul di form peminjaman dan pengajuan dengan aset itu ditolak → aset dihapus dan hilang dari daftar |
 
 Setiap folder berdiri sendiri: login di awal, logout di akhir. Variabel `kode_tiket`
 dari folder 03 dipakai lagi di folder 05 bila tersedia.
+
+## Panduan demo (folder 06–08)
+
+Urutan yang enak untuk presentasi: buka setiap request, klik **Send**, lalu tunjukkan
+tab **Test Results** dan **Body → Preview**.
+
+1. **06 Hak Veto.** Tunjukkan tiket guru masih *Approved* (langkah 5–6), lalu kepsek
+   memesan slot yang sama dan mendapat flash "langsung disetujui (Hak Veto)". Setelah guru
+   login lagi, tiket yang sama berubah menjadi *Rejected* dan halaman `/notifikasi`
+   memuat pesan penolakannya. Bagian ini membuktikan aturan bisnis utama di lapis HTTP.
+2. **07 IDOR.** Variabel `{{id_tiket_guru}}` dari folder 06 dipakai oleh akun lain dan
+   server menjawab 403. Folder ini butuh folder 06 dijalankan lebih dulu.
+3. **08 CRUD Aset.** Nama aset dibuat unik per run (`Aset Demo Postman <timestamp>`).
+   ID aset diambil dari link *Edit* di halaman daftar, lalu dipakai untuk edit dan hapus.
+
+Folder 06 dan 08 membersihkan datanya sendiri, jadi demo bisa diulang tanpa
+`migrate:fresh`. Semua folder demo sudah dijalankan dua kali berturut-turut di database
+yang sama dan seluruh assertion lulus.
 
 ## Variabel environment
 
@@ -46,6 +67,10 @@ dari folder 03 dipakai lagi di folder 05 bila tersedia.
 | `csrf_token` | kosong | Tests script (ekstraksi dari HTML) |
 | `tgl_pakai`, `dari`, `sampai` | kosong | Pre-request script (tanggal dinamis) |
 | `id_peminjaman`, `kode_tiket` | kosong | Tests script `POST /peminjamans` (dari header `Location`) |
+| `asset_id_veto` | `3` (Ruang Rapat) | – (aset untuk demo Hak Veto) |
+| `tgl_veto` | kosong | Pre-request script folder 06 (H+7 WIB) |
+| `id_tiket_guru`, `kode_tiket_guru`, `id_tiket_veto` | kosong | Tests script folder 06 (dari header `Location`) |
+| `nama_aset_demo`, `id_aset_demo` | kosong | Pre-request/tests script folder 08 |
 
 Tidak ada URL yang ditulis langsung di request. Semua request memakai `{{base_url}}`.
 Pre-request script di tingkat koleksi menghentikan eksekusi bila `base_url` belum di-set.
@@ -61,13 +86,13 @@ berulang kali.
 
 ```bash
 php artisan migrate:fresh --seed
-php artisan serve            # http://127.0.0.1:8000, default environment Lokal-Dev
+php artisan serve            # http://127.0.0.1:8000, default environment "MBS Booking - Demo"
 ```
 
 ### Postman GUI (Collection Runner)
 
 1. **Import** kedua file JSON di folder ini.
-2. Pilih environment **Lokal-Dev** di pojok kanan atas, lalu sesuaikan `base_url` bila perlu.
+2. Pilih environment **MBS Booking - Demo** di pojok kanan atas, lalu sesuaikan `base_url` bila perlu.
 3. Klik kanan koleksi → **Run collection** → biarkan urutan apa adanya → **Run**.
    Satu folder juga bisa dijalankan sendiri dengan cara yang sama.
 4. Pengaturan *Automatically follow redirects* tidak perlu diubah. Request yang

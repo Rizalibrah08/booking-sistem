@@ -13,7 +13,7 @@
         "exec": [
           "// Pengaman: base_url wajib berasal dari environment (tanpa URL hardcode).",
           "if (!pm.environment.get('base_url')) {",
-          "    throw new Error('Variabel base_url belum di-set. Pilih environment \"Lokal-Dev\" atau pakai --env-var base_url=...');",
+          "    throw new Error('Variabel base_url belum di-set. Pilih environment \"MBS Booking - Demo\" atau pakai --env-var base_url=...');",
           "}"
         ]
       }
@@ -2285,6 +2285,2284 @@
                   "pm.test('Dialihkan kembali ke /login', function () {",
                   "    const loc = pm.response.headers.get('Location') || '';",
                   "    pm.expect(pathOf(loc)).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 DEMO Hak Veto Kepsek + Notifikasi",
+      "description": "Skenario demo: guru (Rizal) memesan Ruang Rapat H+7 08:00-10:00 → Approved. Kepala Sekolah lalu memesan slot yang sama → Hak Veto: tiket kepsek Approved, tiket guru otomatis Rejected. Guru melihat status Rejected dan menerima notifikasi. Di akhir, tiket kepsek dibatalkan supaya demo bisa diulang.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru (Rizal) → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /peminjamans/create (ambil _token form)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form pengajuan tampil', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /peminjamans (guru pesan Ruang Rapat) → simpan id_tiket_guru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "{{asset_id_veto}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_pakai",
+                  "value": "{{tgl_veto}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_mulai",
+                  "value": "08:00",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_selesai",
+                  "value": "10:00",
+                  "type": "text"
+                },
+                {
+                  "key": "tujuan",
+                  "value": "DEMO Postman - rapat MGMP guru",
+                  "type": "text"
+                },
+                {
+                  "key": "urgensi_score",
+                  "value": "3",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Slot demo dinamis: H+7 (WIB) pukul 08:00-10:00 di aset {{asset_id_veto}} (Ruang Rapat).",
+                  "const wib = new Date(Date.now() + 7 * 3600 * 1000);",
+                  "const h7 = new Date(wib.getTime() + 7 * 24 * 3600 * 1000);",
+                  "pm.environment.set('tgl_veto', h7.toISOString().slice(0, 10));",
+                  "pm.environment.unset('id_tiket_guru');",
+                  "pm.environment.unset('kode_tiket_guru');",
+                  "console.log('Slot demo veto =', pm.environment.get('tgl_veto'), '08:00-10:00');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - pengajuan diterima', function () { pm.response.to.have.status(302); });",
+                  "const m = pathOf(pm.response.headers.get('Location')).match(/^\\/peminjamans\\/(\\d+)$/);",
+                  "pm.test('Location = /peminjamans/{id}', function () { pm.expect(m, 'validasi gagal?').to.not.be.null; });",
+                  "if (m) {",
+                  "    pm.environment.set('id_tiket_guru', m[1]);",
+                  "    pm.environment.set('kode_tiket_guru', '#TKT-' + m[1].padStart(4, '0'));",
+                  "    console.log('Tiket guru =', pm.environment.get('kode_tiket_guru'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /peminjamans/{{id_tiket_guru}} → Approved (slot masih kosong)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_tiket_guru}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_tiket_guru}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - detail tiket guru', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Tiket guru berstatus Approved', function () {",
+                  "    pm.expect(pm.response.text()).to.match(/badge-approved[^>]*>\\s*Approved/);",
+                  "});",
+                  "pm.test(\"Memuat kode tiket guru\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(pm.environment.get('kode_tiket_guru'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai Kepala Sekolah → 302 /admin/dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_kepsek}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/peminjamans/create (ambil _token form)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form pengajuan admin tampil', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/peminjamans (kepsek pesan slot SAMA) → Hak Veto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "{{asset_id_veto}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_pakai",
+                  "value": "{{tgl_veto}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_mulai",
+                  "value": "08:00",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_selesai",
+                  "value": "10:00",
+                  "type": "text"
+                },
+                {
+                  "key": "tujuan",
+                  "value": "DEMO Postman - rapat pimpinan (Hak Veto)",
+                  "type": "text"
+                },
+                {
+                  "key": "urgensi_score",
+                  "value": "4",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - pengajuan kepsek diterima', function () { pm.response.to.have.status(302); });",
+                  "const m = pathOf(pm.response.headers.get('Location')).match(/^\\/admin\\/peminjamans\\/(\\d+)$/);",
+                  "pm.test('Location = /admin/peminjamans/{id}', function () { pm.expect(m).to.not.be.null; });",
+                  "if (m) { pm.environment.set('id_tiket_veto', m[1]); }"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/peminjamans/{{id_tiket_veto}} → Approved + pesan Hak Veto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/{{id_tiket_veto}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "{{id_tiket_veto}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - detail tiket kepsek', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Tiket kepsek Approved', function () {",
+                  "    pm.expect(html).to.match(/badge-approved[^>]*>\\s*Approved/);",
+                  "});",
+                  "pm.test('Flash: langsung disetujui (Hak Veto), 1 tiket bentrok ditolak', function () {",
+                  "    pm.expect(html).to.include('Hak Veto');",
+                  "    pm.expect(html).to.include('1 tiket yang bentrok ditolak');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru (Rizal) lagi → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /peminjamans/{{id_tiket_guru}} → kini Rejected (kalah Hak Veto)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_tiket_guru}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_tiket_guru}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - detail tiket guru', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Tiket guru berubah menjadi Rejected', function () {",
+                  "    pm.expect(html).to.match(/badge-rejected[^>]*>\\s*Rejected/);",
+                  "});",
+                  "pm.test('Alasan penolakan menyebut Hak Veto', function () {",
+                  "    pm.expect(html).to.include('Hak Veto Admin / Kepala Sekolah');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /notifikasi → guru menerima notifikasi penolakan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifikasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman notifikasi', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Notifikasi menyebut tiket guru dan kata \"ditolak\"', function () {",
+                  "    pm.expect(html).to.include('Tiket ' + pm.environment.get('kode_tiket_guru') + ' Anda ditolak');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai kepsek (bersih-bersih) → 302 /admin/dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_kepsek}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /admin/peminjamans/{{id_tiket_veto}}/cancel (bersih-bersih slot demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/peminjamans/{{id_tiket_veto}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/{{id_tiket_veto}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "{{id_tiket_veto}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "cancel_reason",
+                  "value": "Bersih-bersih data demo Postman",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/peminjamans (berhasil dibatalkan)', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/peminjamans$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 DEMO Kepemilikan Tiket (IDOR)",
+      "description": "Guru lain (Siti) mencoba membuka tiket milik Rizal dari folder 06 lewat URL langsung → 403. ID yang tidak ada → 404. Jalankan setelah folder 06 (butuh {{id_tiket_guru}}).",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai guru lain (Siti) → 302 /dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_guru2}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /peminjamans/{{id_tiket_guru}} milik Rizal → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/{{id_tiket_guru}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "{{id_tiket_guru}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('id_tiket_guru')) {",
+                  "    throw new Error('id_tiket_guru kosong. Jalankan folder 06 terlebih dahulu.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 - tiket orang lain tidak boleh dibuka', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('Kode tiket Rizal tidak bocor di halaman', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('DEMO Postman - rapat MGMP guru');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /peminjamans/99999999 (ID tidak ada) → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/peminjamans/99999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "peminjamans",
+                "99999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 - ID tidak ditemukan', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 DEMO CRUD Aset (Admin)",
+      "description": "Admin menambah aset baru → muncul di daftar → ubah status menjadi maintenance → aset maintenance tidak bisa dipinjam → aset dihapus (soft delete) dan hilang dari daftar.",
+      "item": [
+        {
+          "name": "GET /login (ambil _token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - halaman login', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /login sebagai admin → 302 /admin/dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{email_admin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/dashboard', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/dashboard$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/dashboard (token CSRF baru pasca-login)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - sesi aktif', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/assets/create (ambil _token form)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form tambah aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Form memuat field nama_aset, kategori, status', function () {",
+                  "    const html = pm.response.text();",
+                  "    ['nama_aset', 'kategori', 'status'].forEach(function (f) { pm.expect(html).to.include('name=\"' + f + '\"'); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/assets (Create) → 302 /admin/assets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/assets/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_aset",
+                  "value": "{{nama_aset_demo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "kategori",
+                  "value": "alat",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "tersedia",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Nama unik per run supaya bisa dicari di daftar aset.",
+                  "pm.environment.set('nama_aset_demo', 'Aset Demo Postman ' + Date.now());",
+                  "pm.environment.unset('id_aset_demo');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/assets (bukan kembali ke form)', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/assets$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/assets (Read) → aset baru tampil + simpan id_aset_demo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - daftar aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "const nama = pm.environment.get('nama_aset_demo');",
+                  "pm.test('Flash \"Aset berhasil ditambahkan.\"', function () { pm.expect(html).to.include('Aset berhasil ditambahkan.'); });",
+                  "pm.test('Aset ' + nama + ' tampil di daftar', function () { pm.expect(html).to.include(nama); });",
+                  "const after = html.slice(html.indexOf(nama));",
+                  "const m = after.match(/\\/admin\\/assets\\/(\\d+)\\/edit/);",
+                  "pm.test('ID aset diambil dari link Edit', function () { pm.expect(m).to.not.be.null; });",
+                  "if (m) { pm.environment.set('id_aset_demo', m[1]); console.log('id_aset_demo =', m[1]); }",
+                  "pm.test('Status awal Tersedia', function () {",
+                  "    pm.expect(after.slice(0, 1500)).to.match(/badge-tersedia[^>]*>\\s*Tersedia/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/assets/{{id_aset_demo}}/edit → form berisi data aset",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets/{{id_aset_demo}}/edit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "{{id_aset_demo}}",
+                "edit"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form edit aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Field nama berisi nama aset demo\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('value=\"' + pm.environment.get('nama_aset_demo') + '\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /admin/assets/{{id_aset_demo}} (Update status → maintenance)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/assets/{{id_aset_demo}}/edit"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets/{{id_aset_demo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "{{id_aset_demo}}"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_aset",
+                  "value": "{{nama_aset_demo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "kategori",
+                  "value": "alat",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "maintenance",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/assets', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/assets$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/assets → status kini Maintenance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - daftar aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Flash \"Aset berhasil diperbarui.\"', function () { pm.expect(html).to.include('Aset berhasil diperbarui.'); });",
+                  "pm.test('Baris aset demo berstatus Maintenance', function () {",
+                  "    const after = html.slice(html.indexOf(pm.environment.get('nama_aset_demo')));",
+                  "    pm.expect(after.slice(0, 1500)).to.match(/badge-maintenance[^>]*>\\s*Maintenance/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/peminjamans/create → aset maintenance tidak ditawarkan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form peminjaman', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Aset demo tidak ada di pilihan', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include(pm.environment.get('nama_aset_demo'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/peminjamans dengan aset maintenance → 302 kembali (ditolak)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/peminjamans/create"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "asset_id",
+                  "value": "{{id_aset_demo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tgl_pakai",
+                  "value": "{{tgl_veto}}",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_mulai",
+                  "value": "13:00",
+                  "type": "text"
+                },
+                {
+                  "key": "jam_selesai",
+                  "value": "14:00",
+                  "type": "text"
+                },
+                {
+                  "key": "tujuan",
+                  "value": "DEMO Postman - pinjam aset maintenance",
+                  "type": "text"
+                },
+                {
+                  "key": "urgensi_score",
+                  "value": "2",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('tgl_veto')) {",
+                  "    const wib = new Date(Date.now() + 7 * 3600 * 1000);",
+                  "    pm.environment.set('tgl_veto', new Date(wib.getTime() + 7 * 864e5).toISOString().slice(0, 10));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke form (tidak membuat tiket)', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/peminjamans\\/create$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/peminjamans/create memuat pesan \"sedang tidak tersedia\"",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/peminjamans/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "peminjamans",
+                "create"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - form peminjaman', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pesan error aset tidak tersedia (status: maintenance)\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('sedang tidak tersedia (status: maintenance)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/assets (ambil _token sebelum hapus)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - daftar aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /admin/assets/{{id_aset_demo}} (Delete) → 302",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Referer",
+                "value": "{{base_url}}/admin/assets"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets/{{id_aset_demo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets",
+                "{{id_aset_demo}}"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "_method",
+                  "value": "DELETE",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Location = /admin/assets', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/admin\\/assets$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /admin/assets → aset demo sudah hilang",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/assets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "assets"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 - daftar aset', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Flash \"Aset berhasil dihapus.\"', function () { pm.expect(html).to.include('Aset berhasil dihapus.'); });",
+                  "pm.test('Aset demo tidak lagi tampil', function () { pm.expect(html).to.not.include(pm.environment.get('nama_aset_demo')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /logout (akhiri sesi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pathOf = function (loc) { return (loc || '').replace(/^https?:\\/\\/[^\\/]+/i, '').split('?')[0] || '/'; };",
+                  "pm.test('Status 302 - dialihkan', function () { pm.response.to.have.status(302); });",
+                  "pm.test('Kembali ke /login', function () {",
+                  "    pm.expect(pathOf(pm.response.headers.get('Location'))).to.match(/^\\/login$/);",
                   "});"
                 ]
               }
