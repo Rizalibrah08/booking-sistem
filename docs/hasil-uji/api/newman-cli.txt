@@ -1,19 +1,17 @@
-(node:13908) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
-(Use `node --trace-deprecation ...` to show where the warning was created)
 newman
 
 MBS Booking - Uji HTTP/Service
 
 □ 00 Smoke
 └ GET /up (health check)
-  GET http://127.0.0.1:8123/up [200 OK, 2.51kB, 239ms]
+  GET http://127.0.0.1:8131/up [200 OK, 2.52kB, 56ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - aplikasi sehat
   √  Waktu respons < 2000 ms
 
 └ GET /login berisi form
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 81ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 309ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
@@ -21,7 +19,7 @@ MBS Booking - Uji HTTP/Service
   √  Memuat form POST ke /login dengan field email, password, _token
 
 └ GET /dashboard tanpa login → 302 /login
-  GET http://127.0.0.1:8123/dashboard [302 Found, 1.98kB, 101ms]
+  GET http://127.0.0.1:8131/dashboard [302 Found, 1.98kB, 51ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - tamu ditolak middleware auth
@@ -29,14 +27,14 @@ MBS Booking - Uji HTTP/Service
 
 □ 01 Auth
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 90ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 56ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login guru valid → 302 /dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2kB, 881ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 545ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -44,35 +42,35 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /dashboard (sesi guru aktif)
-  GET http://127.0.0.1:8123/dashboard [200 OK, 17.54kB, 104ms]
+  GET http://127.0.0.1:8131/dashboard [200 OK, 17.54kB, 476ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - cookie sesi dibawa otomatis oleh cookie jar
   √  Halaman memuat tombol logout (pengguna terautentikasi)
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 76ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 495ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
   √  Dialihkan kembali ke /login
 
 └ GET /login (token baru setelah logout)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 70ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 70ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login password salah → 302 /login
-  POST http://127.0.0.1:8123/login [302 Found, 1.98kB, 1004ms]
+  POST http://127.0.0.1:8131/login [302 Found, 1.98kB, 543ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - kredensial ditolak
   √  Location kembali ke /login (bukan ke dashboard)
 
 └ GET /login memuat pesan "Email atau password salah"
-  GET http://127.0.0.1:8123/login [200 OK, 10.96kB, 61ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.96kB, 1059ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - masih sebagai tamu
@@ -80,14 +78,14 @@ MBS Booking - Uji HTTP/Service
 
 □ 02 Otorisasi
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 57ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 1867ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login sebagai guru (rizal) → 302 /dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2kB, 963ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 454ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -95,35 +93,35 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /dashboard (token CSRF baru pasca-login)
-  GET http://127.0.0.1:8123/dashboard [200 OK, 17.54kB, 106ms]
+  GET http://127.0.0.1:8131/dashboard [200 OK, 17.54kB, 2.3s]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman sesuai peran dapat dibuka
   √  Meta csrf-token tersedia & tersimpan ke environment
 
 └ GET /admin/dashboard sebagai guru → 403
-  GET http://127.0.0.1:8123/admin/dashboard [403 Forbidden, 8.28kB, 68ms]
+  GET http://127.0.0.1:8131/admin/dashboard [403 Forbidden, 8.29kB, 2.1s]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 403 Forbidden - guru tidak boleh membuka area admin
   √  Bukan redirect ke login (pengguna sudah terautentikasi)
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 67ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 1233ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
   √  Dialihkan kembali ke /login
 
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 258ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 994ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login sebagai kepsek → 302 /admin/dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2.03kB, 788ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2.03kB, 963ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -131,20 +129,20 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /admin/dashboard (token CSRF baru pasca-login)
-  GET http://127.0.0.1:8123/admin/dashboard [200 OK, 21.21kB, 120ms]
+  GET http://127.0.0.1:8131/admin/dashboard [200 OK, 21.22kB, 801ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman sesuai peran dapat dibuka
   √  Meta csrf-token tersedia & tersimpan ke environment
 
 └ GET /admin/users sebagai kepsek → 403
-  GET http://127.0.0.1:8123/admin/users [403 Forbidden, 8.28kB, 74ms]
+  GET http://127.0.0.1:8131/admin/users [403 Forbidden, 8.29kB, 809ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 403 Forbidden - manajemen pengguna khusus admin
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 59ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 870ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
@@ -152,14 +150,14 @@ MBS Booking - Uji HTTP/Service
 
 □ 03 Chaining Peminjaman (CRUD-like)
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 95ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 480ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login sebagai guru (rizal) → 302 /dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2kB, 905ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 594ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -167,7 +165,7 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /peminjamans/create (ambil _token form)
-  GET http://127.0.0.1:8123/peminjamans/create [200 OK, 13.15kB, 374ms]
+  GET http://127.0.0.1:8131/peminjamans/create [200 OK, 13.15kB, 474ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - form pengajuan tampil
@@ -176,9 +174,9 @@ MBS Booking - Uji HTTP/Service
 
 └ POST /peminjamans (Create) → 302 + simpan id_peminjaman
   ┌
-  │ 'tgl_pakai (H+5) =', '2026-12-03'
+  │ 'tgl_pakai (H+5) =', '2026-12-24'
   └
-  POST http://127.0.0.1:8123/peminjamans [302 Found, 2.02kB, 122ms]
+  POST http://127.0.0.1:8131/peminjamans [302 Found, 2.02kB, 168ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - pengajuan diterima (bukan 419/422/500)
@@ -186,7 +184,7 @@ MBS Booking - Uji HTTP/Service
   √  id_peminjaman tersimpan di environment untuk langkah berikutnya
 
 └ GET /peminjamans/{{id_peminjaman}} (Read) → Approved
-  GET http://127.0.0.1:8123/peminjamans/1 [200 OK, 15.89kB, 115ms]
+  GET http://127.0.0.1:8131/peminjamans/1 [200 OK, 15.9kB, 56ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - detail tiket milik sendiri dapat dibuka
@@ -196,14 +194,14 @@ MBS Booking - Uji HTTP/Service
   √  Tanggal pakai (format d M Y) sesuai nilai dinamis dari pre-request
 
 └ PUT /peminjamans/{{id_peminjaman}}/cancel (Update) → 302
-  POST http://127.0.0.1:8123/peminjamans/1/cancel [302 Found, 2.02kB, 604ms]
+  POST http://127.0.0.1:8131/peminjamans/1/cancel [302 Found, 2.02kB, 99ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - pembatalan diproses
   √  Location kembali ke detail tiket yang sama
 
 └ GET /peminjamans/{{id_peminjaman}} (Read ulang) → Canceled
-  GET http://127.0.0.1:8123/peminjamans/1 [200 OK, 13.47kB, 108ms]
+  GET http://127.0.0.1:8131/peminjamans/1 [200 OK, 13.48kB, 76ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
@@ -212,7 +210,7 @@ MBS Booking - Uji HTTP/Service
   √  Form pembatalan tidak lagi ditampilkan
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 65ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 468ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
@@ -220,14 +218,14 @@ MBS Booking - Uji HTTP/Service
 
 □ 04 Validasi Negatif
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 64ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 61ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login sebagai guru (siti) → 302 /dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2kB, 833ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 390ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -235,20 +233,20 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /peminjamans/create (ambil _token)
-  GET http://127.0.0.1:8123/peminjamans/create [200 OK, 13.14kB, 260ms]
+  GET http://127.0.0.1:8131/peminjamans/create [200 OK, 13.14kB, 97ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
 
 └ POST /peminjamans jam_selesai < jam_mulai → 302 kembali
-  POST http://127.0.0.1:8123/peminjamans [302 Found, 2.04kB, 67ms]
+  POST http://127.0.0.1:8131/peminjamans [302 Found, 2.05kB, 918ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - validasi gagal, server mengalihkan kembali
   √  Location kembali ke /peminjamans/create (BUKAN ke halaman detail tiket)
 
 └ GET /peminjamans/create memuat "Jam selesai harus setelah jam mulai"
-  GET http://127.0.0.1:8123/peminjamans/create [200 OK, 13.28kB, 74ms]
+  GET http://127.0.0.1:8131/peminjamans/create [200 OK, 13.29kB, 279ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
@@ -256,28 +254,28 @@ MBS Booking - Uji HTTP/Service
   √  Input lama (old) dipertahankan: tujuan terisi kembali
 
 └ POST /peminjamans tanpa field wajib → 302 kembali
-  POST http://127.0.0.1:8123/peminjamans [302 Found, 2.04kB, 90ms]
+  POST http://127.0.0.1:8131/peminjamans [302 Found, 2.05kB, 204ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - validasi gagal, server mengalihkan kembali
   √  Location kembali ke /peminjamans/create (BUKAN ke halaman detail tiket)
 
 └ GET /peminjamans/create memuat error field wajib
-  GET http://127.0.0.1:8123/peminjamans/create [200 OK, 13.57kB, 100ms]
+  GET http://127.0.0.1:8131/peminjamans/create [200 OK, 13.57kB, 1832ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
   √  Semua pesan "wajib" muncul
 
 └ GET /peminjamans - tidak ada tiket yang tercipta dari input invalid
-  GET http://127.0.0.1:8123/peminjamans [200 OK, 9.74kB, 80ms]
+  GET http://127.0.0.1:8131/peminjamans [200 OK, 9.74kB, 75ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
   √  Daftar tiket siti tidak memuat tujuan uji negatif
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 59ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 590ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
@@ -285,14 +283,14 @@ MBS Booking - Uji HTTP/Service
 
 □ 05 Ekspor
 └ GET /login (ambil _token)
-  GET http://127.0.0.1:8123/login [200 OK, 10.86kB, 70ms]
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 3.3s]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman login tampil (sesi tamu)
   √  Token CSRF (_token) berhasil diekstrak dari HTML
 
 └ POST /login sebagai admin → 302 /admin/dashboard
-  POST http://127.0.0.1:8123/login [302 Found, 2.03kB, 783ms]
+  POST http://127.0.0.1:8131/login [302 Found, 2.03kB, 3s]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - login berhasil lalu dialihkan
@@ -300,14 +298,14 @@ MBS Booking - Uji HTTP/Service
   √  Cookie sesi diterbitkan (Set-Cookie)
 
 └ GET /admin/dashboard (token CSRF baru pasca-login)
-  GET http://127.0.0.1:8123/admin/dashboard [200 OK, 23.83kB, 121ms]
+  GET http://127.0.0.1:8131/admin/dashboard [200 OK, 23.83kB, 210ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200 - halaman sesuai peran dapat dibuka
   √  Meta csrf-token tersedia & tersimpan ke environment
 
 └ GET /admin/peminjamans/export → 200 text/csv
-  GET http://127.0.0.1:8123/admin/peminjamans/export?dari=2026-10-29&sampai=2026-12-28 [200 OK, 2.09kB, 315ms]
+  GET http://127.0.0.1:8131/admin/peminjamans/export?dari=2026-11-19&sampai=2027-01-18 [200 OK, 2.09kB, 301ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 200
@@ -317,35 +315,368 @@ MBS Booking - Uji HTTP/Service
   √  Tiket hasil chaining (#TKT-0001) ikut terekspor berstatus canceled
 
 └ GET export dengan sampai < dari → 302 (validasi)
-  GET http://127.0.0.1:8123/admin/peminjamans/export?dari=2026-12-28&sampai=2026-10-29 [302 Found, 2.04kB, 68ms]
+  GET http://127.0.0.1:8131/admin/peminjamans/export?dari=2027-01-18&sampai=2026-11-19 [302 Found, 2.04kB, 2.2s]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - rentang tanggal terbalik ditolak
   √  Tidak mengirim file CSV
 
 └ POST /logout (akhiri sesi)
-  POST http://127.0.0.1:8123/logout [302 Found, 1.98kB, 69ms]
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 284ms]
   √  [global] Tidak ada error server (status < 500)
   √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
   √  Status 302 - logout diterima (bukan 419 CSRF mismatch)
   √  Dialihkan kembali ke /login
 
-┌─────────────────────────┬─────────────────────┬────────────────────┐
-│                         │            executed │             failed │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│              iterations │                   1 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│                requests │                  43 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│            test-scripts │                  86 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│      prerequest-scripts │                  46 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│              assertions │                 188 │                  0 │
-├─────────────────────────┴─────────────────────┴────────────────────┤
-│ total run duration: 15.5s                                          │
-├────────────────────────────────────────────────────────────────────┤
-│ total data received: 261.27kB (approx)                             │
-├────────────────────────────────────────────────────────────────────┤
-│ average response time: 249ms [min: 57ms, max: 1004ms, s.d.: 297ms] │
-└────────────────────────────────────────────────────────────────────┘
+□ 06 DEMO Hak Veto Kepsek + Notifikasi
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 292ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai guru (Rizal) → 302 /dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 1979ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /dashboard
+
+└ GET /dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/dashboard [200 OK, 17.99kB, 1780ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ GET /peminjamans/create (ambil _token form)
+  GET http://127.0.0.1:8131/peminjamans/create [200 OK, 13.15kB, 1793ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form pengajuan tampil
+
+└ POST /peminjamans (guru pesan Ruang Rapat) → simpan id_tiket_guru
+  ┌
+  │ 'Slot demo veto =', '2026-12-26', '08:00-10:00'
+  └
+  POST http://127.0.0.1:8131/peminjamans [302 Found, 2.02kB, 2.6s]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - pengajuan diterima
+  √  Location = /peminjamans/{id}
+  ┌
+  │ 'Tiket guru =', '#TKT-0002'
+  └
+
+└ GET /peminjamans/{{id_tiket_guru}} → Approved (slot masih kosong)
+  GET http://127.0.0.1:8131/peminjamans/2 [200 OK, 15.86kB, 2.1s]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - detail tiket guru
+  √  Tiket guru berstatus Approved
+  √  Memuat kode tiket guru
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 102ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 84ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai Kepala Sekolah → 302 /admin/dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2.03kB, 554ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/dashboard
+
+└ GET /admin/dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/admin/dashboard [200 OK, 22.48kB, 47ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ GET /admin/peminjamans/create (ambil _token form)
+  GET http://127.0.0.1:8131/admin/peminjamans/create [200 OK, 15.97kB, 515ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form pengajuan admin tampil
+
+└ POST /admin/peminjamans (kepsek pesan slot SAMA) → Hak Veto
+  POST http://127.0.0.1:8131/admin/peminjamans [302 Found, 2.05kB, 1126ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - pengajuan kepsek diterima
+  √  Location = /admin/peminjamans/{id}
+
+└ GET /admin/peminjamans/{{id_tiket_veto}} → Approved + pesan Hak Veto
+  GET http://127.0.0.1:8131/admin/peminjamans/3 [200 OK, 15.13kB, 68ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - detail tiket kepsek
+  √  Tiket kepsek Approved
+  √  Flash: langsung disetujui (Hak Veto), 1 tiket bentrok ditolak
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 514ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 1500ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai guru (Rizal) lagi → 302 /dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 1414ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /dashboard
+
+└ GET /dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/dashboard [200 OK, 20.51kB, 1451ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ GET /peminjamans/{{id_tiket_guru}} → kini Rejected (kalah Hak Veto)
+  GET http://127.0.0.1:8131/peminjamans/2 [200 OK, 12.95kB, 1435ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - detail tiket guru
+  √  Tiket guru berubah menjadi Rejected
+  √  Alasan penolakan menyebut Hak Veto
+
+└ GET /notifikasi → guru menerima notifikasi penolakan
+  GET http://127.0.0.1:8131/notifikasi [200 OK, 10.47kB, 1632ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman notifikasi
+  √  Notifikasi menyebut tiket guru dan kata "ditolak"
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 1416ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 172ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai kepsek (bersih-bersih) → 302 /admin/dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2.03kB, 1402ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/dashboard
+
+└ GET /admin/dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/admin/dashboard [200 OK, 24.76kB, 2.6s]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ PUT /admin/peminjamans/{{id_tiket_veto}}/cancel (bersih-bersih slot demo)
+  POST http://127.0.0.1:8131/admin/peminjamans/3/cancel [302 Found, 2.04kB, 1685ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/peminjamans (berhasil dibatalkan)
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 1522ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+□ 07 DEMO Kepemilikan Tiket (IDOR)
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 968ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai guru lain (Siti) → 302 /dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2kB, 670ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /dashboard
+
+└ GET /dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/dashboard [200 OK, 17.52kB, 668ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ GET /peminjamans/{{id_tiket_guru}} milik Rizal → 403
+  GET http://127.0.0.1:8131/peminjamans/2 [403 Forbidden, 8.29kB, 75ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 403 - tiket orang lain tidak boleh dibuka
+  √  Kode tiket Rizal tidak bocor di halaman
+
+└ GET /peminjamans/99999999 (ID tidak ada) → 404
+  GET http://127.0.0.1:8131/peminjamans/99999999 [404 Not Found, 8.25kB, 50ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 404 - ID tidak ditemukan
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 62ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+□ 08 DEMO CRUD Aset (Admin)
+└ GET /login (ambil _token)
+  GET http://127.0.0.1:8131/login [200 OK, 10.87kB, 1373ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - halaman login
+
+└ POST /login sebagai admin → 302 /admin/dashboard
+  POST http://127.0.0.1:8131/login [302 Found, 2.03kB, 1161ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/dashboard
+
+└ GET /admin/dashboard (token CSRF baru pasca-login)
+  GET http://127.0.0.1:8131/admin/dashboard [200 OK, 26.71kB, 184ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - sesi aktif
+
+└ GET /admin/assets/create (ambil _token form)
+  GET http://127.0.0.1:8131/admin/assets/create [200 OK, 14.07kB, 57ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form tambah aset
+  √  Form memuat field nama_aset, kategori, status
+
+└ POST /admin/assets (Create) → 302 /admin/assets
+  POST http://127.0.0.1:8131/admin/assets [302 Found, 2.02kB, 447ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/assets (bukan kembali ke form)
+
+└ GET /admin/assets (Read) → aset baru tampil + simpan id_aset_demo
+  GET http://127.0.0.1:8131/admin/assets [200 OK, 29.06kB, 280ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - daftar aset
+  √  Flash "Aset berhasil ditambahkan."
+  √  Aset Aset Demo Postman 1797650439013 tampil di daftar
+  √  ID aset diambil dari link Edit
+  ┌
+  │ 'id_aset_demo =', '9'
+  └
+  √  Status awal Tersedia
+
+└ GET /admin/assets/{{id_aset_demo}}/edit → form berisi data aset
+  GET http://127.0.0.1:8131/admin/assets/9/edit [200 OK, 14.02kB, 145ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form edit aset
+  √  Field nama berisi nama aset demo
+
+└ PUT /admin/assets/{{id_aset_demo}} (Update status → maintenance)
+  POST http://127.0.0.1:8131/admin/assets/9 [302 Found, 2.02kB, 2.2s]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/assets
+
+└ GET /admin/assets → status kini Maintenance
+  GET http://127.0.0.1:8131/admin/assets [200 OK, 29.06kB, 2.1s]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - daftar aset
+  √  Flash "Aset berhasil diperbarui."
+  √  Baris aset demo berstatus Maintenance
+
+└ GET /admin/peminjamans/create → aset maintenance tidak ditawarkan
+  GET http://127.0.0.1:8131/admin/peminjamans/create [200 OK, 18.09kB, 216ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form peminjaman
+  √  Aset demo tidak ada di pilihan
+
+└ POST /admin/peminjamans dengan aset maintenance → 302 kembali (ditolak)
+  POST http://127.0.0.1:8131/admin/peminjamans [302 Found, 2.08kB, 66ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke form (tidak membuat tiket)
+
+└ GET /admin/peminjamans/create memuat pesan "sedang tidak tersedia"
+  GET http://127.0.0.1:8131/admin/peminjamans/create [200 OK, 18.3kB, 1740ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - form peminjaman
+  √  Pesan error aset tidak tersedia (status: maintenance)
+
+└ GET /admin/assets (ambil _token sebelum hapus)
+  GET http://127.0.0.1:8131/admin/assets [200 OK, 28.43kB, 1375ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - daftar aset
+
+└ DELETE /admin/assets/{{id_aset_demo}} (Delete) → 302
+  POST http://127.0.0.1:8131/admin/assets/9 [302 Found, 2.02kB, 1332ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Location = /admin/assets
+
+└ GET /admin/assets → aset demo sudah hilang
+  GET http://127.0.0.1:8131/admin/assets [200 OK, 27.25kB, 1698ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 200 - daftar aset
+  √  Flash "Aset berhasil dihapus."
+  √  Aset demo tidak lagi tampil
+
+└ POST /logout (akhiri sesi)
+  POST http://127.0.0.1:8131/logout [302 Found, 1.98kB, 224ms]
+  √  [global] Tidak ada error server (status < 500)
+  √  [global] Bukan 419 Page Expired (CSRF/sesi valid)
+  √  Status 302 - dialihkan
+  √  Kembali ke /login
+
+┌─────────────────────────┬────────────────────┬───────────────────┐
+│                         │           executed │            failed │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              iterations │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│                requests │                 90 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│            test-scripts │                180 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│      prerequest-scripts │                 97 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              assertions │                368 │                 0 │
+├─────────────────────────┴────────────────────┴───────────────────┤
+│ total run duration: 1m 27.4s                                     │
+├──────────────────────────────────────────────────────────────────┤
+│ total data received: 697.53kB (approx)                           │
+├──────────────────────────────────────────────────────────────────┤
+│ average response time: 884ms [min: 47ms, max: 3.3s, s.d.: 810ms] │
+└──────────────────────────────────────────────────────────────────┘
